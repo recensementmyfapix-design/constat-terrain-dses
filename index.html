@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constat de terrain DSES</title>
+<meta name="theme-color" content="#004F91">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/icone-192.png">
+<style>
+@font-face{font-family:"Anton";font-weight:400;font-display:swap;src:url("fonts/anton-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Exo";font-weight:500;font-display:swap;src:url("fonts/exo-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Exo";font-weight:600;font-display:swap;src:url("fonts/exo-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Exo";font-weight:700;font-display:swap;src:url("fonts/exo-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Raleway";font-weight:400;font-display:swap;src:url("fonts/raleway-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Raleway";font-weight:500;font-display:swap;src:url("fonts/raleway-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Raleway";font-weight:600;font-display:swap;src:url("fonts/raleway-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Raleway";font-weight:700;font-display:swap;src:url("fonts/raleway-latin-700-normal.woff2") format("woff2")}
+/* Charte APIX : bleu et orange institutionnels, Anton pour les titres, Exo pour l'interface, Raleway pour le texte.
+   Mise en page : une colonne de saisie pensée pour le téléphone, registre en grille sur grand écran. */
+:root{
+  --fond:#F2F5F8; --carte:#FFFFFF; --encre:#1D2A36; --doux:#546775; --trait:#D3DCE4;
+  --bleu:#004F91; --bleu-pale:#E6EFF7; --orange:#CA631F; --orange-pale:#FBEEE4;
+  --ok:#3C5B29; --ok-fond:#E7F3DD; --ko:#A80404; --ko-fond:#FBE9E9; --att:#8A6200; --att-fond:#FBF1D2;
+  --sur-bleu:#FFFFFF; --ombre:0 1px 2px rgba(16,42,67,.08),0 6px 18px rgba(16,42,67,.06);
+  --titre:"Anton","Arial Narrow",Impact,sans-serif; --ui:"Exo","Trebuchet MS",sans-serif; --texte:"Raleway","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fond:#0E1620; --carte:#17222E; --encre:#E8EEF3; --doux:#9FB0BE; --trait:#2B3A49;
+  --bleu:#7DB9EC; --bleu-pale:#1B2F42; --orange:#EE975A; --orange-pale:#3A2617;
+  --ok:#A5D987; --ok-fond:#1E3318; --ko:#FF9B9B; --ko-fond:#3B1717; --att:#F0CB6A; --att-fond:#3A2E10;
+  --sur-bleu:#0E1620; --ombre:0 1px 2px rgba(0,0,0,.4); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --fond:#0E1620; --carte:#17222E; --encre:#E8EEF3; --doux:#9FB0BE; --trait:#2B3A49;
+  --bleu:#7DB9EC; --bleu-pale:#1B2F42; --orange:#EE975A; --orange-pale:#3A2617;
+  --ok:#A5D987; --ok-fond:#1E3318; --ko:#FF9B9B; --ko-fond:#3B1717; --att:#F0CB6A; --att-fond:#3A2E10;
+  --sur-bleu:#0E1620; --ombre:0 1px 2px rgba(0,0,0,.4); color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{background:var(--fond);color:var(--encre);font-family:var(--texte);font-feature-settings:"lnum";font-size:16px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.page{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+
+/* bandeau */
+.bandeau{background:var(--carte);border-bottom:1px solid var(--trait)}
+.bandeau .page{padding-bottom:0}
+.tete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding:20px 0 14px}
+.kicker{font-family:var(--ui);font-weight:700;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--orange)}
+h1{font-family:var(--titre);font-weight:400;font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.05;text-transform:uppercase;color:var(--bleu);letter-spacing:.01em;margin-top:2px;text-wrap:balance}
+.filet{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--bleu) 0 82%,var(--orange) 82% 100%)}
+nav{display:flex;gap:6px;padding:10px 0}
+nav a{font-family:var(--ui);font-weight:600;font-size:.92rem;text-decoration:none;color:var(--doux);padding:9px 14px;border-radius:8px}
+nav a[aria-current="page"]{background:var(--bleu);color:var(--sur-bleu)}
+nav a:not([aria-current="page"]):hover{background:var(--bleu-pale);color:var(--bleu)}
+
+h2{font-family:var(--ui);font-weight:700;font-size:1.15rem;color:var(--bleu)}
+h3{font-family:var(--ui);font-weight:700;font-size:.74rem;letter-spacing:.13em;text-transform:uppercase;color:var(--orange);margin-bottom:10px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:14px;box-shadow:var(--ombre);padding:18px}
+.pile{display:grid;gap:16px}
+main{padding-top:20px}
+.note{font-size:.88rem;color:var(--doux)}
+.alerte{border-radius:10px;padding:11px 14px;font-size:.92rem;background:var(--att-fond);color:var(--att);border:1px solid currentColor}
+.alerte.ok{background:var(--ok-fond);color:var(--ok)} .alerte.ko{background:var(--ko-fond);color:var(--ko)}
+
+/* boutons */
+.btn{font-family:var(--ui);font-weight:700;font-size:.95rem;border:1px solid var(--trait);background:var(--carte);color:var(--bleu);padding:11px 18px;border-radius:10px;cursor:pointer;min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:hover{border-color:var(--bleu)}
+.btn.p{background:var(--bleu);border-color:var(--bleu);color:var(--sur-bleu)}
+.btn.o{background:var(--orange);border-color:var(--orange);color:var(--sur-bleu)}
+.btn.d{color:var(--ko)}
+.btn[disabled]{opacity:.55;cursor:progress}
+.btn.mini{min-height:36px;padding:6px 12px;font-size:.84rem}
+.barre{display:flex;flex-wrap:wrap;gap:10px}
+
+/* tableau de bord */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tuile{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:14px 16px;border-left:5px solid var(--bleu)}
+.tuile b{display:block;font-family:var(--titre);font-weight:400;font-size:2.2rem;line-height:1;color:var(--bleu);font-variant-numeric:tabular-nums}
+.tuile span{font-family:var(--ui);font-weight:600;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--doux)}
+.tuile.fav{border-left-color:#449311} .tuile.fav b{color:var(--ok)}
+.tuile.def{border-left-color:var(--ko)} .tuile.def b{color:var(--ko)}
+.tuile.cpl{border-left-color:#CE9505} .tuile.cpl b{color:var(--att)}
+.tuile.env{border-left-color:var(--orange)} .tuile.env b{color:var(--orange)}
+.empilee{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--bleu-pale);gap:2px}
+.empilee i{display:block;min-width:4px}
+.legende{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:.88rem}
+.legende span{display:inline-flex;align-items:center;gap:7px}
+.legende i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.c-int{background:var(--bleu)} .c-chv{background:var(--orange)} .c-ext{background:#449311} .c-nr{background:var(--doux)}
+
+/* registre */
+.outils{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.outils input{flex:1 1 220px;max-width:380px}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.ligne{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:14px 16px;text-align:left;cursor:pointer;display:grid;gap:6px;width:100%}
+.ligne:hover{border-color:var(--bleu)}
+.ligne .ref{font-family:var(--ui);font-weight:700;font-size:.76rem;letter-spacing:.08em;color:var(--doux)}
+.ligne .nom{font-family:var(--ui);font-weight:700;font-size:1.05rem;color:var(--encre);overflow-wrap:anywhere}
+.ligne .lieu{font-size:.9rem;color:var(--doux);overflow-wrap:anywhere}
+.puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.puce{font-family:var(--ui);font-weight:700;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--bleu-pale);color:var(--bleu)}
+.puce.fav{background:var(--ok-fond);color:var(--ok)} .puce.def{background:var(--ko-fond);color:var(--ko)} .puce.cpl{background:var(--att-fond);color:var(--att)}
+.courrier{background:var(--carte);border:1px solid var(--trait);border-left:5px solid var(--orange);border-radius:12px;padding:14px 16px;display:grid;gap:6px;align-content:start}
+.courrier.fait{border-left-color:#449311}
+.courrier .objet{font-size:.9rem;color:var(--doux);overflow-wrap:anywhere}
+.courrier .btn{justify-self:start;margin-top:4px}
+.picks{display:grid;gap:6px;max-height:330px;overflow-y:auto;border:1px solid var(--trait);border-radius:12px;padding:6px;background:var(--fond)}
+.pick{text-align:left;border:1.5px solid transparent;background:var(--carte);border-radius:9px;padding:9px 12px;cursor:pointer;display:grid;gap:2px;justify-items:start}
+.pick b{font-family:var(--ui);font-size:.92rem;overflow-wrap:anywhere}
+.pick span{font-size:.84rem;color:var(--doux);overflow-wrap:anywhere}
+.pick[aria-pressed="true"]{border-color:var(--orange);background:var(--orange-pale)}
+.pick[hidden]{display:none}
+.rappel{background:var(--bleu-pale);border-radius:12px;padding:12px 14px;display:grid;gap:6px;font-size:.92rem}
+.rappel h3{margin:0}
+.releve{border:1px solid var(--trait);border-radius:12px;padding:14px;gap:12px}
+.releve h3{margin:0}
+.croquis{width:100%;max-width:420px;border:1px solid var(--trait);border-radius:10px;background:var(--carte)}
+.croquis text{font-family:var(--ui)}
+.resume{background:var(--bleu-pale);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.sommets{display:flex;flex-wrap:wrap;gap:6px;font-size:.82rem;font-variant-numeric:tabular-nums}
+.sommets span{background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:3px 8px}
+.sommets .x{border:0;background:none;color:var(--ko);font-weight:700;cursor:pointer;padding:0 2px}
+#marche-croquis:empty{display:none}
+.puce.env{background:var(--orange-pale);color:var(--orange)} .puce.ex{background:var(--encre);color:var(--carte)}
+
+/* saisie */
+.etapes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;list-style:none;padding:0}
+.etapes button{width:100%;border:0;background:none;cursor:pointer;padding:0;text-align:left;display:grid;gap:5px}
+.etapes .trait{height:5px;border-radius:3px;background:var(--trait)}
+.etapes .fait .trait{background:var(--bleu)} .etapes .ici .trait{background:var(--orange)}
+.etapes .lib{font-family:var(--ui);font-weight:700;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--doux);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.etapes .ici .lib{color:var(--orange)} .etapes .fait .lib{color:var(--bleu)}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 16px}
+.champ{display:grid;gap:5px;min-width:0}
+.champ.large{grid-column:1/-1}
+label,.lab{font-family:var(--ui);font-weight:600;font-size:.86rem;color:var(--doux)}
+.req{color:var(--orange)}
+input[type=text],input[type=tel],input[type=date],input[type=time],input[type=search],select,textarea{width:100%;border:1px solid var(--trait);background:var(--carte);border-radius:10px;padding:11px 12px;min-height:46px}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--bleu)}
+.choix{display:flex;flex-wrap:wrap;gap:8px}
+.choix button{font-family:var(--ui);font-weight:600;font-size:.9rem;border:1.5px solid var(--trait);background:var(--carte);color:var(--encre);padding:9px 14px;border-radius:999px;cursor:pointer;min-height:42px}
+.choix button[aria-pressed="true"]{background:var(--bleu);border-color:var(--bleu);color:var(--sur-bleu)}
+.choix.avis button[aria-pressed="true"][data-v="Favorable à la restitution"]{background:#3C7A12;border-color:#3C7A12;color:#fff}
+.choix.avis button[aria-pressed="true"][data-v="Défavorable"]{background:#A80404;border-color:#A80404;color:#fff}
+.choix.avis button[aria-pressed="true"][data-v="Complément d'instruction"]{background:#B07C00;border-color:#B07C00;color:#fff}
+.erreur{color:var(--ko);font-size:.84rem;font-weight:600}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.photo{border:1px solid var(--trait);border-radius:10px;overflow:hidden;background:var(--carte);display:grid}
+.photo img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--bleu-pale)}
+.photo .bas{padding:8px;display:grid;gap:6px}
+.photo input{min-height:36px;padding:6px 8px;font-size:.85rem}
+.depot{border:2px dashed var(--trait);border-radius:12px;padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.depot input{position:absolute;opacity:0;width:1px;height:1px}
+.sig{display:grid;gap:6px}
+.sig canvas{width:100%;height:150px;border:1px solid var(--trait);border-radius:10px;background:#fff;touch-action:none;display:block}
+.pied-etape{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* fiche */
+.fiche-tete{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-start}
+dl.donnees{display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:8px 16px;font-size:.95rem}
+dl.donnees dt{font-family:var(--ui);font-weight:600;color:var(--doux);font-size:.84rem}
+dl.donnees dd{overflow-wrap:anywhere;white-space:pre-wrap}
+@media (max-width:480px){dl.donnees{grid-template-columns:1fr;gap:2px 0} dl.donnees dd{margin-bottom:8px}}
+.dest{display:flex;flex-wrap:wrap;gap:6px}
+.dest code{font-family:var(--ui);font-size:.86rem;background:var(--bleu-pale);color:var(--bleu);padding:4px 10px;border-radius:6px}
+.signatures{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.signatures img{width:100%;max-height:150px;object-fit:contain;background:#fff;border:1px solid var(--trait);border-radius:10px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--encre);color:var(--carte);padding:11px 18px;border-radius:10px;font-family:var(--ui);font-weight:600;font-size:.92rem;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.vu{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media print{.bandeau nav,.barre,#toast,.alerte,.dest{display:none}body{background:#fff}.carte{box-shadow:none;border:0;padding:0}}
+</style>
+</head>
+<body>
+<div class="bandeau"><div class="page">
+  <div class="tete">
+    <div>
+      <div class="kicker">APIX S.A. · Direction de la Sauvegarde Environnementale et Sociale</div>
+      <h1>Constat de terrain</h1>
+    </div>
+  </div>
+  <div class="filet"></div>
+  <nav aria-label="Rubriques">
+    <a href="#registre" id="nav-registre">Tableau de bord</a>
+    <a href="#nouveau" id="nav-nouveau">Nouveau constat</a>
+  </nav>
+</div></div>
+<main class="page" id="vue"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="lib/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+const DEST_TB = [], DEST_SIMPLE = [];
+let DEST = DEST_TB.concat(DEST_SIMPLE);
+const SERVEUR = "Microsoft 365", OUTIL = "outlook_send_mail";
+const LIEN_APP = "";
+const ETAPES = ["Tracé", "Dossier", "Impacté", "Constat", "Envoi"];
+const ORDRE = ["terrain", "dossier", "impacte", "constat", "envoi"];
+const PROJETS = ["TER 1 (Dakar – Diamniadio)", "TER 2 (Diamniadio – AIBD)", "Autoroute à péage", "Projet PIS 1", "Projet PIS 2", "Autre projet"];
+const OBJETS = ["Demande de restitution", "Demande d'indemnisation ou de recensement", "Vérification de situation foncière", "Signalement ou réclamation", "Vérification d'emprise", "Autre"];
+const PRESENCES = ["Présent", "Représenté", "Absent"];
+const POSITIONS = ["À l'intérieur de l'emprise", "À cheval sur l'emprise", "À l'extérieur de l'emprise"];
+const OCCUPATIONS = ["Terrain nu", "Clôturé", "Bâti", "Habité", "Cultivé", "Ouvrage du projet présent"];
+const SITES = ["Sébikotane", "Wayambam (Lac Rose)", "Aucune parcelle attribuée", "À vérifier"];
+const AGENTS = [];
+let NOMS_AGENTS = AGENTS.map(a => a[0]);
+const equipeTexte = d => (d.agents || []).map(n => { const a = AGENTS.find(x => x[0] === n); return a && a[1] ? n + " (" + a[1] + ")" : n; }).concat(String(d.equipe || "").trim() ? [String(d.equipe).trim()] : []).join(", ");
+const AVIS = ["Favorable à la restitution", "Défavorable", "Complément d'instruction"];
+
+/* Courriers intégrés au fichier : utilisés seulement quand le registre partagé n'est pas joignable (version autonome). */
+const COURRIERS_INTEGRES = [];
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const lire = (o, k) => k.split(".").reduce((a, p) => (a == null ? undefined : a[p]), o);
+const ecrire = (o, k, v) => { const p = k.split("."); let a = o; for (let i = 0; i < p.length - 1; i++) a = a[p[i]] = a[p[i]] || {}; a[p[p.length - 1]] = v; };
+const nombre = v => { const n = parseFloat(String(v == null ? "" : v).replace(",", ".").replace(/\s/g, "")); return isFinite(n) ? n : null; };
+const aujourdHui = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const dateFr = iso => { if (!iso) return ""; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); return m ? m[3] + "/" + m[2] + "/" + m[1] : String(iso); };
+
+/* ---------- Conversion WGS 84 <-> UTM zone 28 Nord ---------- */
+const UTM = (() => {
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), l0 = -15 * Math.PI / 180;
+  const arc = p => a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * p) - (35 * e2 ** 3 / 3072) * Math.sin(6 * p));
+  function vers(lat, lon) {
+    const p = lat * Math.PI / 180, l = lon * Math.PI / 180, s = Math.sin(p), c = Math.cos(p), t = Math.tan(p);
+    const N = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c, A = (l - l0) * c, M = arc(p);
+    const x = 500000 + k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120);
+    const y = k0 * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+    return { x, y };
+  }
+  function depuis(x, y) {
+    const M = y / k0, mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+    const p1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+    const s = Math.sin(p1), c = Math.cos(p1), t = Math.tan(p1), N1 = a / Math.sqrt(1 - e2 * s * s), T1 = t * t, C1 = ep2 * c * c, R1 = a * (1 - e2) / Math.pow(1 - e2 * s * s, 1.5), D = (x - 500000) / (N1 * k0);
+    const lat = p1 - (N1 * t / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+    const lon = l0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c;
+    return { lat: lat * 180 / Math.PI, lon: lon * 180 / Math.PI };
+  }
+  return { vers, depuis };
+})();
+
+/* ---------- État ---------- */
+const vide = () => ({
+  dossier: { projet: PROJETS[0], objet: OBJETS[0], courrierId: "", demande: "", courrierNum: "", courrierDate: "", visiteDate: aujourdHui(), visiteHeure: "", agents: [], equipe: "" },
+  pap: { nom: "", tel: "", recensement: "", presence: "Présent", representant: "" },
+  terrain: { releve: null, localite: "", commune: "", reference: "", lat: "", lon: "", x: "", y: "", superficie: "", position: "", occupation: [], limites: "" },
+  recasement: { site: "", lot: "" },
+  constat: { observations: "", avis: "" },
+  signataire: ""
+});
+const NC = () => ({ num: "", date: "", expediteur: "", tel: "", codePap: "", localite: "", commune: "", reference: "", superficie: "", objet: "", demande: "" });
+const E = { f: vide(), etape: 0, photos: [], sig: { pap: "", agent: "" }, erreurs: {}, docs: [], courriers: [], ajout: false, nc: NC(), charge: false, injoignable: false, filtre: "", sel: null, local: {}, photoMem: {}, marche: { actif: false, id: null, pts: [], marques: [], dernier: null, precision: null, erreur: "", verrou: null }, installer: null, sommet: { x: "", y: "" }, retour: null, occupe: false, confirme: false };
+const CAP = { db: null, user: null, mcp: null, assets: null, downloads: null, uid: null, admin: false, pretes: false };
+const utiliser = n => { try { return (window.claude && typeof claude.use === "function") ? claude.use(n).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
+
+function brouillon(sauver) {
+  try {
+    if (sauver) localStorage.setItem("constat-brouillon", JSON.stringify({ f: E.f, etape: E.etape }));
+    else { const b = JSON.parse(localStorage.getItem("constat-brouillon") || "null"); if (b && b.f && b.f.pap) { E.f = Object.assign(vide(), b.f); E.etape = Math.min(4, b.etape | 0); } }
+  } catch (e) {}
+}
+function effacerBrouillon() { try { localStorage.removeItem("constat-brouillon"); } catch (e) {} }
+let minuteur; const differer = () => { clearTimeout(minuteur); minuteur = setTimeout(() => brouillon(true), 500); };
+let tToast; function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("vu"); clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove("vu"), 4200); }
+
+/* ---------- Fichier de données DSES (version installée) : agents, destinataires, courriers ---------- */
+const AUTONOME = !window.claude;
+function appliquerDonnees(d) {
+  if (!d || typeof d !== "object") return false;
+  let vu = false; const mail = x => typeof x === "string" && /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(x);
+  if (Array.isArray(d.agents)) { AGENTS.length = 0; d.agents.forEach(a => { if (Array.isArray(a) && a[0]) AGENTS.push([String(a[0]).slice(0, 80), String(a[1] || "").slice(0, 120)]); }); NOMS_AGENTS = AGENTS.map(a => a[0]); vu = true; }
+  if (d.destinataires && typeof d.destinataires === "object") { DEST_TB.length = 0; (d.destinataires.avecTableau || []).filter(mail).forEach(x => DEST_TB.push(x)); DEST_SIMPLE.length = 0; (d.destinataires.constat || []).filter(mail).forEach(x => DEST_SIMPLE.push(x)); DEST = DEST_TB.concat(DEST_SIMPLE); vu = true; }
+  if (Array.isArray(d.courriers)) { COURRIERS_INTEGRES.length = 0; d.courriers.forEach(k => { if (k && k.num) { const n = Object.assign(NC(), k); for (const c in n) n[c] = String(n[c] == null ? "" : n[c]).slice(0, 600); n.id = "c" + n.num.replace(/[^\w-]/g, "") + "-" + n.date.slice(0, 4); COURRIERS_INTEGRES.push(n); } }); if (!CAP.db) E.courriers = COURRIERS_INTEGRES.map(k => Object.assign(NC(), k)); vu = true; }
+  return vu;
+}
+const etatDonnees = () => COURRIERS_INTEGRES.length + " courrier(s), " + AGENTS.length + " agent(s), " + DEST.length + " destinataire(s)";
+
+/* ---------- Photos conservées sur l'appareil (hors ligne) ---------- */
+const BDD = () => new Promise((ok, ko) => { const r = indexedDB.open("constat-terrain", 1); r.onupgradeneeded = () => r.result.createObjectStore("photos"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const delai = (p, ms, defaut) => Promise.race([p, new Promise(ok => setTimeout(() => ok(defaut), ms))]);
+async function photosGarderBrut(ref, liste) { try { const d = await BDD(); await new Promise((ok, ko) => { const t = d.transaction("photos", "readwrite"); t.objectStore("photos").put(liste, ref); t.oncomplete = ok; t.onerror = () => ko(t.error); }); return true; } catch (e) { return false; } }
+const photosGarder = (ref, liste) => delai(photosGarderBrut(ref, liste), 6000, false);
+async function photosLireBrut(ref) { try { const d = await BDD(); return await new Promise(ok => { const q = d.transaction("photos").objectStore("photos").get(ref); q.onsuccess = () => ok(Array.isArray(q.result) ? q.result : []); q.onerror = () => ok([]); }); } catch (e) { return []; } }
+const photosLire = ref => delai(photosLireBrut(ref), 6000, []);
+
+/* ---------- Relevé du terrain : marche, trace importée, sommets saisis ---------- */
+const versUTM = (lat, lon) => { const u = UTM.vers(lat, lon); return [Math.round(u.x * 10) / 10, Math.round(u.y * 10) / 10]; };
+function mesure(pts) { let a = 0, p = 0; const n = pts.length; for (let i = 0; i < n; i++) { const q = pts[(i + 1) % n]; a += pts[i][0] * q[1] - q[0] * pts[i][1]; p += Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]); } return { surface: n >= 3 ? Math.abs(a) / 2 : 0, perimetre: n >= 2 ? p : 0 }; }
+function simplifier(pts, tol) {
+  if (pts.length < 4) return pts;
+  const garde = new Array(pts.length).fill(false); garde[0] = garde[pts.length - 1] = true; const pile = [[0, pts.length - 1]];
+  while (pile.length) { const [a, b] = pile.pop(); let max = 0, k = -1; const dx = pts[b][0] - pts[a][0], dy = pts[b][1] - pts[a][1], l = Math.hypot(dx, dy) || 1; for (let i = a + 1; i < b; i++) { const d = Math.abs(dy * (pts[i][0] - pts[a][0]) - dx * (pts[i][1] - pts[a][1])) / l; if (d > max) { max = d; k = i; } } if (k > 0 && max > tol) { garde[k] = true; pile.push([a, k], [k, b]); } }
+  return pts.filter((_, i) => garde[i]);
+}
+function fixerReleve(pts, source) {
+  pts = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) >= 0.5);
+  if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 2) pts = pts.slice(0, -1);
+  if (source === "marche" || source === "trace") { let tol = 1; let r = simplifier(pts, tol); while (r.length > 120 && tol < 20) { tol *= 1.5; r = simplifier(pts, tol); } pts = r; }
+  if (!pts.length) { E.f.terrain.releve = null; return; }
+  const m = mesure(pts); E.f.terrain.releve = { source, points: pts, surface: Math.round(m.surface), perimetre: Math.round(m.perimetre) };
+  const t = E.f.terrain; t.x = String(Math.round(pts.reduce((a, p) => a + p[0], 0) / pts.length)); t.y = String(Math.round(pts.reduce((a, p) => a + p[1], 0) / pts.length)); majCoord("terrain.x");
+}
+function lireTrace(texte) {
+  const xml = new DOMParser().parseFromString(texte, "application/xml"), pts = [], tous = n => Array.from(xml.getElementsByTagNameNS("*", n));
+  let noeuds = tous("trkpt"); if (!noeuds.length) noeuds = tous("rtept"); if (!noeuds.length) noeuds = tous("wpt");
+  for (const n of noeuds) { const la = parseFloat(n.getAttribute("lat")), lo = parseFloat(n.getAttribute("lon")); if (isFinite(la) && isFinite(lo)) pts.push(versUTM(la, lo)); }
+  if (!pts.length) { let best = []; for (const n of tous("coordinates")) { const l = (n.textContent || "").trim().split(/\s+/).map(v => v.split(",").map(parseFloat)).filter(v => isFinite(v[0]) && isFinite(v[1])); if (l.length > best.length) best = l; } for (const v of best) pts.push(versUTM(v[1], v[0])); }
+  return pts;
+}
+function demarrerMarche() {
+  const m = E.marche; m.erreur = "";
+  if (!navigator.geolocation) { m.erreur = "Cet appareil ne donne pas accès à la localisation."; return rendu(); }
+  m.pts = []; m.marques = []; m.dernier = null; m.precision = null; m.actif = true;
+  try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(v => { m.verrou = v; }).catch(() => {}); } catch (e) {}
+  try {
+    m.id = navigator.geolocation.watchPosition(pos => {
+      m.precision = pos.coords.accuracy; const p = versUTM(pos.coords.latitude, pos.coords.longitude); m.dernier = p;
+      if (pos.coords.accuracy <= 20) { const d = m.pts.length ? m.pts[m.pts.length - 1] : null; if (!d || Math.hypot(p[0] - d[0], p[1] - d[1]) >= 2) m.pts.push(p); }
+      majMarche();
+    }, err => {
+      arreterMarche(false);
+      m.erreur = err && err.code === 1 ? (AUTONOME ? "La localisation est refusée. Autorisez-la pour cette application dans les réglages du téléphone (Position : autoriser), puis recommencez." : "La localisation n'est pas accessible dans cette vue : utilisez l'application installée sur le téléphone, importez une trace GPX ou KML, ou saisissez les sommets.") : "Position introuvable : placez-vous à ciel ouvert, vérifiez que le GPS est activé, puis recommencez.";
+      rendu();
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  } catch (e) { m.actif = false; m.erreur = "La localisation n'est pas disponible dans cette vue."; }
+  rendu();
+}
+function majMarche() { const m = E.marche, el = $("#marche-etat"), cr = $("#marche-croquis"); if (el) el.textContent = etatMarche(); if (cr) { const pts = m.marques.length >= 2 ? m.marques : m.pts; cr.innerHTML = pts.length >= 2 ? croquisSvg(pts) : ""; } }
+function marquerSommet() { const m = E.marche; if (!m.dernier) return toast("Position pas encore trouvée : patientez quelques secondes."); m.marques.push(m.dernier.slice()); majMarche(); toast("Sommet S" + m.marques.length + " marqué" + (m.precision != null ? " (précision " + Math.round(m.precision) + " m)." : ".")); }
+function arreterMarche(valider) {
+  const m = E.marche; if (m.id != null) { try { navigator.geolocation.clearWatch(m.id); } catch (e) {} } m.id = null; m.actif = false;
+  if (m.verrou) { try { m.verrou.release(); } catch (e) {} m.verrou = null; }
+  if (valider) {
+    if (m.marques.length >= 3) { fixerReleve(m.marques.slice(), "bornes"); differer(); }
+    else if (m.marques.length) toast("Il faut au moins trois sommets marqués. Le relevé n'est pas enregistré.");
+    else if (m.pts.length >= 3) { fixerReleve(m.pts.slice(), "marche"); differer(); }
+    else toast("Relevé trop court : il faut au moins trois points. Faites le tour complet du terrain.");
+  }
+}
+function maPosition() {
+  if (!navigator.geolocation) return toast("Cet appareil ne donne pas accès à la localisation.");
+  toast("Recherche de la position…");
+  navigator.geolocation.getCurrentPosition(pos => { const p = versUTM(pos.coords.latitude, pos.coords.longitude); E.f.terrain.x = String(Math.round(p[0])); E.f.terrain.y = String(Math.round(p[1])); majCoord("terrain.x"); const ex = $("#c-terrain-x"), ey = $("#c-terrain-y"); if (ex) ex.value = E.f.terrain.x; if (ey) ey.value = E.f.terrain.y; differer(); toast("Position reprise (précision " + Math.round(pos.coords.accuracy) + " m)."); }, err => toast(err && err.code === 1 ? "La localisation est refusée pour cette application." : "Position introuvable : placez-vous à ciel ouvert."), { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+}
+const etatMarche = () => { const m = E.marche, l = mesure(m.pts), dist = Math.round(Math.max(0, l.perimetre - (m.pts.length > 1 ? Math.hypot(m.pts[0][0] - m.pts[m.pts.length - 1][0], m.pts[0][1] - m.pts[m.pts.length - 1][1]) : 0))); return (m.marques.length ? m.marques.length + " sommet(s) marqué(s)" : m.pts.length + " point(s) de trace") + " · distance parcourue : " + dist + " m" + (m.precision != null ? " · précision du GPS : " + Math.round(m.precision) + " m" : " · recherche de la position…"); };
+function cadre(pts, w, h, marge) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = Math.min((w - 2 * marge) / Math.max(x1 - x0, 1), (h - 2 * marge) / Math.max(y1 - y0, 1)), ox = (w - (x1 - x0) * k) / 2, oy = (h - (y1 - y0) * k) / 2;
+  const cible = (w * 0.3) / k, pas = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000].filter(v => v <= cible).pop() || 1;
+  return { k, f: p => [ox + (p[0] - x0) * k, h - oy - (p[1] - y0) * k], echelle: pas };
+}
+function croquisSvg(pts) {
+  if (!pts || pts.length < 2) return "";
+  const W = 320, H = 230, c = cadre(pts, W, H, 26), q = pts.map(c.f), l = c.echelle * c.k;
+  return `<svg viewBox="0 0 ${W} ${H}" class="croquis" role="img" aria-label="Croquis du terrain relevé">
+    <polygon points="${q.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" fill="var(--bleu-pale)" stroke="var(--bleu)" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.length <= 14 ? q.map((p, i) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="var(--orange)"/><text x="${(p[0] + 5).toFixed(1)}" y="${(p[1] - 5).toFixed(1)}" font-size="10" font-weight="700" fill="var(--encre)">S${i + 1}</text>`).join("") : ""}
+    <path d="M${W - 18} 34V12M${W - 23} 19l5-8 5 8" fill="none" stroke="var(--encre)" stroke-width="1.6"/><text x="${W - 18}" y="46" font-size="10" font-weight="700" text-anchor="middle" fill="var(--encre)">N</text>
+    <path d="M12 ${H - 12}h${l.toFixed(1)}M12 ${H - 16}v8M${(12 + l).toFixed(1)} ${H - 16}v8" stroke="var(--encre)" stroke-width="1.4" fill="none"/><text x="${(12 + l / 2).toFixed(1)}" y="${H - 18}" font-size="10" text-anchor="middle" fill="var(--encre)">${c.echelle} m</text>
+  </svg>`;
+}
+function blocReleve() {
+  const r = E.f.terrain.releve, m = E.marche, pts = r ? r.points : [];
+  return `<div class="champ large releve"><h3>Relevé du terrain</h3>
+    ${m.actif ? `<div class="alerte ok"><b>Relevé GPS en cours.</b> Deux façons de faire : marchez le long des limites et terminez (la trace devient le contour), ou arrêtez-vous à chaque angle et appuyez sur « Marquer un sommet ici ».<br><span id="marche-etat">${esc(etatMarche())}</span></div><div id="marche-croquis"></div><div class="barre"><button type="button" class="btn p" data-act="marche-sommet">Marquer un sommet ici</button><button type="button" class="btn o" data-act="marche-fin">Terminer le relevé</button><button type="button" class="btn" data-act="marche-annuler">Annuler</button></div>` : `<div class="barre"><button type="button" class="btn p" data-act="marche">Relever avec le GPS du téléphone</button><label class="btn" for="trace">Importer une trace GPX ou KML<input type="file" id="trace" accept=".gpx,.kml,.xml,application/gpx+xml,application/vnd.google-earth.kml+xml,text/xml" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>`}
+    ${m.erreur ? '<div class="alerte">' + esc(m.erreur) + "</div>" : ""}
+    <div class="grille"><div class="champ"><label for="som-x">Sommet : X Est (m)</label><input type="text" id="som-x" data-sommet="x" inputmode="decimal" value="${esc(E.sommet.x)}"></div><div class="champ"><label for="som-y">Sommet : Y Nord (m)</label><input type="text" id="som-y" data-sommet="y" inputmode="decimal" value="${esc(E.sommet.y)}"></div><div class="champ" style="align-content:end"><button type="button" class="btn" data-act="sommet">Ajouter ce sommet</button></div></div>
+    ${r ? `<div class="resume"><b>${esc(releveTexte({ terrain: E.f.terrain }))}</b></div>${croquisSvg(pts)}
+      <div class="sommets">${pts.slice(0, 40).map((p, i) => `<span>S${i + 1} : X ${p[0].toFixed(1)} ; Y ${p[1].toFixed(1)}${r.source === "manuel" || r.source === "bornes" ? ` <button type="button" class="x" data-sup-sommet="${i}" aria-label="Retirer le sommet ${i + 1}">×</button>` : ""}</span>`).join("")}${pts.length > 40 ? "<span>… " + (pts.length - 40) + " autres sommets</span>" : ""}</div>
+      <div class="barre"><button type="button" class="btn mini d" data-act="releve-effacer">Effacer le relevé</button></div>` : '<p class="note">Relevez le terrain avec le GPS du téléphone, en marchant le long des limites ou en marquant chaque angle. Vous pouvez aussi importer une trace ou saisir les sommets un à un. La surface et le périmètre se calculent en UTM zone 28 Nord.</p>'}
+  </div>`;
+}
+
+/* ---------- Photos ---------- */
+async function gpsExif(file) {
+  try {
+    const d = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if (d.getUint16(0) !== 0xFFD8) return null;
+    let o = 2;
+    while (o + 12 < d.byteLength) {
+      const m = d.getUint16(o), len = d.getUint16(o + 2);
+      if ((m & 0xFF00) !== 0xFF00) break;
+      if (m === 0xFFE1 && d.getUint32(o + 4) === 0x45786966) {
+        const t = o + 10, le = d.getUint16(t) === 0x4949, u16 = p => d.getUint16(p, le), u32 = p => d.getUint32(p, le);
+        const ifd = t + u32(t + 4); let gps = 0;
+        for (let i = 0, n = u16(ifd); i < n; i++) { const e = ifd + 2 + i * 12; if (u16(e) === 0x8825) gps = t + u32(e + 8); }
+        if (!gps) return null;
+        const g = {};
+        for (let i = 0, n = u16(gps); i < n; i++) {
+          const e = gps + 2 + i * 12, tag = u16(e);
+          if (tag === 1 || tag === 3) g[tag] = String.fromCharCode(d.getUint8(e + 8));
+          if (tag === 2 || tag === 4) { const p = t + u32(e + 8), r = k => u32(p + k * 8) / u32(p + k * 8 + 4); g[tag] = r(0) + r(1) / 60 + r(2) / 3600; }
+        }
+        if (!isFinite(g[2]) || !isFinite(g[4])) return null;
+        return { lat: (g[1] === "S" ? -1 : 1) * g[2], lon: (g[3] === "W" ? -1 : 1) * g[4] };
+      }
+      o += 2 + len;
+    }
+  } catch (e) {}
+  return null;
+}
+async function reduire(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    const k = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.72));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function ajouterPhotos(files) {
+  let rate = 0;
+  for (const file of Array.from(files).slice(0, 12 - E.photos.length)) {
+    try {
+      const gps = await gpsExif(file), blob = await reduire(file);
+      if (!blob) throw 0;
+      E.photos.push({ blob, url: URL.createObjectURL(blob), legende: "", gps });
+    } catch (e) { rate++; }
+  }
+  if (rate) toast(rate + " photo(s) illisible(s) : utilisez le format JPEG ou PNG.");
+  rendu();
+}
+
+/* ---------- Lignes du constat (fiche, récapitulatif, mail) ---------- */
+const milliers = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+function coord(c) {
+  const t = c.terrain || {}, x = nombre(t.x), y = nombre(t.y);
+  return x != null && y != null ? "X " + milliers(x) + " m ; Y " + milliers(y) + " m" : "";
+}
+const SOURCES = { marche: "relevé par marche (GPS)", bornes: "sommets relevés au GPS", trace: "trace GPS importée", manuel: "sommets saisis" };
+function releveTexte(c) { const r = (c.terrain || {}).releve; return r && r.points && r.points.length ? r.points.length + " sommets ; surface mesurée : " + milliers(r.surface) + " m² ; périmètre : " + milliers(r.perimetre) + " m (" + (SOURCES[r.source] || "relevé") + ")" : ""; }
+function sommetsTexte(c) { const r = (c.terrain || {}).releve; if (!r || !r.points || !r.points.length) return ""; const l = r.points.slice(0, 60).map((p, i) => "S" + (i + 1) + " : X " + p[0].toFixed(1) + " ; Y " + p[1].toFixed(1)); if (r.points.length > 60) l.push("… " + (r.points.length - 60) + " autres sommets dans le PDF"); return l.join("\n"); }
+function sections(c) {
+  const d = c.dossier || {}, p = c.pap || {}, t = c.terrain || {}, r = c.recasement || {}, k = c.constat || {};
+  return [
+    ["Dossier", [["Référence du constat", c.ref], ["Projet", d.projet], ["Objet de la visite", d.objet], ["Courrier enregistré sous le n°", d.courrierNum], ["Date du courrier", dateFr(d.courrierDate)], ["Demande exprimée dans le courrier", d.demande], ["Date de la visite", dateFr(d.visiteDate) + (d.visiteHeure ? " à " + d.visiteHeure : "")], ["Équipe de terrain présente", equipeTexte(d)]]],
+    ["Impacté", [["Prénom et nom", p.nom], ["Téléphone", p.tel], ["Code PAP ou dossier de recensement", p.recensement], ["Présence à la visite", p.presence], ["Représentant", p.presence === "Représenté" ? p.representant : ""]]],
+    ["Terrain", [["Localité", t.localite], ["Commune", t.commune], ["Référence de la parcelle", t.reference], ["Coordonnées (UTM zone 28 Nord, WGS 84)", coord(c)], ["Relevé du terrain", releveTexte(c)], ["Sommets du relevé (UTM zone 28 Nord, en m)", sommetsTexte(c)], ["Superficie déclarée", t.superficie ? t.superficie + " m²" : ""], ["Position", t.position], ["État d'occupation", (t.occupation || []).join(", ")], ["Limites et repères", t.limites]]],
+    ["Recasement", [["Site de recasement", r.site], ["Numéro de lot", r.lot]]],
+    ["Constat", [["Observations", k.observations], ["Proposition d'avis de l'équipe", k.avis], ["Photographies", (c.photos || []).length ? (c.photos.length + " enregistrée(s) dans l'application") : "Aucune"], ["Signatures", [c.signatures && c.signatures.pap ? "impacté" : "", c.signatures && c.signatures.agent ? "équipe" : ""].filter(Boolean).join(" et ") || "Aucune"], ["Constat établi par", c.signataire]]]
+  ].map(([titre, l]) => [titre, l.filter(x => x[1] != null && String(x[1]).trim() !== "")]).filter(s => s[1].length);
+}
+function sujetMail(c) { return ("Constat de terrain " + c.ref + " – " + (c.pap.nom || "impacté") + " – " + (c.terrain.localite || "") + " – Avis proposé : " + (c.constat.avis || "non renseigné")).slice(0, 250); }
+function intro(c) { return "Veuillez trouver ci-dessous le constat de terrain établi le " + dateFr(c.dossier.visiteDate) + " à " + (c.terrain.localite || "…") + ", concernant le terrain de " + (c.pap.nom || "l'impacté") + " (" + (c.dossier.objet || "visite").toLowerCase() + ", " + c.dossier.projet + ")."; }
+function etatTableau(c) {
+  const docs = E.docs.filter(d => d.ref !== c.ref).concat([c]), cpt = a => docs.filter(d => (d.constat || {}).avis === a).length;
+  const lie = k => docs.find(d => (d.dossier.courrierId && d.dossier.courrierId === k.id) || (k.num && String(d.dossier.courrierNum || "").trim() === String(k.num)));
+  const courriers = E.courriers.slice().sort((a, b) => String(a.date || "").localeCompare(String(b.date || ""))).map(k => { const d = lie(k); return [k.num, dateFr(k.date), k.expediteur, k.projet || "", d ? ((d.envoi || {}).etat === "transmis" || d.ref === c.ref ? "Constat transmis" : "Constat établi") + " (" + ((d.constat || {}).avis || "avis non renseigné") + ")" : "Visite à faire"]; });
+  return { synthese: [["Constats établis", docs.length], ["Avis favorables proposés", cpt(AVIS[0])], ["Avis défavorables proposés", cpt(AVIS[1])], ["Compléments d'instruction", cpt(AVIS[2])], ["Courriers en traitement", E.courriers.length], ["Courriers en attente de visite", courriers.filter(x => x[4] === "Visite à faire").length]], courriers };
+}
+function tableauHtml(c) {
+  const t = etatTableau(c);
+  let h = "<h2>Tableau de bord au " + esc(dateFr(aujourdHui())) + "</h2><table>" + t.synthese.map(([a, b]) => "<tr><td><b>" + esc(a) + "</b></td><td>" + esc(b) + "</td></tr>").join("") + "</table>";
+  if (t.courriers.length) h += "<h3>Courriers en traitement</h3><table><tr><th>N°</th><th>Date</th><th>Expéditeur</th><th>Projet</th><th>État</th></tr>" + t.courriers.map(l => "<tr>" + l.map(x => "<td>" + esc(x) + "</td>").join("") + "</tr>").join("") + "</table>";
+  if (LIEN_APP) h += '<p><a href="' + esc(LIEN_APP) + '">Ouvrir le tableau de bord complet</a></p>';
+  return h;
+}
+function tableauTexte(c) {
+  const t = etatTableau(c);
+  return "TABLEAU DE BORD AU " + dateFr(aujourdHui()) + " (pour " + DEST_TB.join(" et ") + ")\n" + t.synthese.map(([a, b]) => a + " : " + b).join("\n") + (t.courriers.length ? "\n\nCourriers en traitement\n" + t.courriers.map(l => "n° " + l[0] + " du " + l[1] + " – " + l[2] + " – " + l[4]).join("\n") : "");
+}
+function mailHtml(c, avecTableau, avecPdf) {
+  let h = "<h2>Constat de terrain " + esc(c.ref) + "</h2><p>Bonjour,</p><p>" + esc(intro(c)) + "</p>";
+  for (const [titre, l] of sections(c)) { h += "<h3>" + esc(titre) + "</h3><table>"; for (const [a, b] of l) h += "<tr><td><b>" + esc(a) + "</b></td><td>" + esc(b).replace(/\n/g, "<br>") + "</td></tr>"; h += "</table>"; }
+  if (avecPdf) h += "<p>Le constat complet est joint en PDF : il réunit les photographies, les signatures et le plan du terrain relevé.</p>";
+  else if (LIEN_APP) h += '<p>Photographies et signatures : <a href="' + esc(LIEN_APP) + '">ouvrir le constat dans l\'application</a>.</p>';
+  if (avecTableau) h += tableauHtml(c);
+  return h + "<p>Cordialement,</p><p>" + esc(c.signataire || "L'équipe de terrain") + "<br>Direction de la Sauvegarde Environnementale et Sociale – APIX S.A.</p>";
+}
+function mailTexte(c) {
+  let s = "Bonjour,\n\n" + intro(c) + "\n";
+  for (const [titre, l] of sections(c)) { s += "\n" + titre.toUpperCase() + "\n"; for (const [a, b] of l) s += a + " : " + String(b).replace(/\n/g, " ; ") + "\n"; }
+  return s + "\nCordialement,\n" + (c.signataire || "L'équipe de terrain") + "\nDSES – APIX S.A.";
+}
+
+/* ---------- Courriers en traitement ---------- */
+const constatDuCourrier = k => E.docs.find(c => (c.dossier.courrierId && c.dossier.courrierId === k.id) || (k.num && String(c.dossier.courrierNum || "").trim() === String(k.num)));
+const libCourrier = k => "n° " + k.num + " du " + dateFr(k.date) + " – " + k.expediteur;
+function lierCourrier(id, tout) {
+  const k = E.courriers.find(x => x.id === id), f = E.f;
+  f.dossier.courrierId = k ? id : "";
+  if (!k) { f.dossier.demande = ""; return; }
+  f.dossier.demande = k.demande || k.objet || "";
+  if (k.codePap) f.pap.recensement = k.codePap;
+  if (k.commune && (tout || !f.terrain.commune)) f.terrain.commune = k.commune;
+  if (k.reference && (tout || !f.terrain.reference)) f.terrain.reference = k.reference;
+  if (k.superficie && (tout || !f.terrain.superficie)) f.terrain.superficie = String(k.superficie);
+  f.dossier.courrierNum = String(k.num || ""); f.dossier.courrierDate = k.date || "";
+  if (OBJETS.includes(k.type)) f.dossier.objet = k.type;
+  if (PROJETS.includes(k.projet)) f.dossier.projet = k.projet;
+  if (k.expediteur) f.pap.nom = k.expediteur;
+  if (k.tel) f.pap.tel = k.tel;
+  if (k.localite && (tout || !f.terrain.localite)) f.terrain.localite = k.localite;
+}
+function carteCourrier(k) {
+  const c = constatDuCourrier(k), transmis = c && (c.envoi || {}).etat === "transmis";
+  return `<div class="courrier${c ? " fait" : ""}">
+    <span class="ref">Courrier n° ${esc(k.num)} · ${esc(dateFr(k.date))}</span>
+    <span class="nom">${esc(k.expediteur)}</span>
+    <span class="objet">${esc(k.objet)}</span>
+    ${k.localite || k.reference ? '<span class="lieu">' + esc([k.localite, k.reference].filter(Boolean).join(" · ")) + "</span>" : ""}
+    <span class="puces">${k.codePap ? "" : '<span class="puce">Sans code PAP</span>'}<span class="puce ${c ? (transmis ? "env" : "fav") : "cpl"}">${c ? (transmis ? "Constat transmis" : "Constat établi") : "Visite à faire"}</span></span>
+    ${c ? '<button class="btn mini" data-ouvrir="' + esc(c.ref) + '">Voir le constat</button>' : '<button class="btn mini p" data-constater="' + esc(k.id) + '">Établir le constat</button>'}
+  </div>`;
+}
+function vueCourriers() {
+  if (!CAP.db && !E.courriers.length) return "";
+  const tri = E.courriers.slice().sort((a, b) => (constatDuCourrier(a) ? 1 : 0) - (constatDuCourrier(b) ? 1 : 0) || String(b.date || "").localeCompare(String(a.date || "")));
+  const nc = E.nc, ch = (k, lib, type, large) => `<div class="champ${large ? " large" : ""}"><label for="nc-${k}">${lib}</label><input id="nc-${k}" data-nc="${k}" type="${type || "text"}" value="${esc(nc[k])}"></div>`;
+  return `<div class="outils"><h2>Courriers en traitement</h2>${CAP.db ? `<button class="btn" data-act="ajout">${E.ajout ? "Fermer" : "Ajouter un courrier"}</button>` : ""}</div>
+    ${E.ajout ? `<div class="carte pile"><div class="grille">${ch("num", 'Numéro d\'enregistrement <span class="req">*</span>')}${ch("date", "Date d'enregistrement", "date")}${ch("expediteur", 'Expéditeur <span class="req">*</span>')}${ch("tel", "Téléphone", "tel")}${ch("codePap", "Code PAP (s'il figure dans le courrier)")}${ch("localite", "Localité")}${ch("commune", "Commune")}${ch("reference", "Référence de la parcelle")}${ch("superficie", "Superficie (m²)")}${ch("objet", "Objet du courrier", "text", true)}${ch("demande", "Ce que demande le courrier", "text", true)}</div><div class="barre"><button class="btn p" data-act="creer-courrier">Enregistrer le courrier</button></div></div>` : ""}
+    ${E.courriers.length ? '<div class="liste">' + tri.map(carteCourrier).join("") + "</div>" : (E.charge ? '<p class="note">Aucun courrier enregistré. Ajoutez un courrier pour y rattacher une visite.</p>' : "")}`;
+}
+
+/* ---------- Registre ---------- */
+const classeAvis = a => a === AVIS[0] ? "fav" : a === AVIS[1] ? "def" : a === AVIS[2] ? "cpl" : "";
+const EXEMPLE = { exemple: true, ref: "CT-EXEMPLE", dossier: { projet: PROJETS[0], objet: OBJETS[0], visiteDate: aujourdHui() }, pap: { nom: "Prénom NOM (exemple)" }, terrain: { localite: "Sébikotane", position: POSITIONS[2] }, constat: { avis: AVIS[0] }, envoi: { etat: "transmis" } };
+function vueRegistre() {
+  const tous = E.docs, n = tous.length, cpt = a => tous.filter(c => (c.constat || {}).avis === a).length, env = tous.filter(c => (c.envoi || {}).etat === "transmis").length;
+  const pos = POSITIONS.map(p => tous.filter(c => (c.terrain || {}).position === p).length), nr = n - pos.reduce((a, b) => a + b, 0);
+  const q = E.filtre.trim().toLowerCase();
+  const liste = (n ? tous : (E.charge ? [EXEMPLE] : [])).filter(c => !q || [c.ref, (c.pap || {}).nom, (c.terrain || {}).localite, (c.terrain || {}).commune, (c.dossier || {}).projet].join(" ").toLowerCase().includes(q));
+  let etat = "";
+  if (CAP.pretes && !CAP.db) etat = `<div class="carte pile"><h3 style="margin:0">Application sur cet appareil</h3><p class="note">Elle fonctionne hors ligne : les constats, les tracés et les photos sont conservés sur ce téléphone jusqu'à l'envoi par mail.</p><p><b>Données DSES chargées :</b> ${esc(etatDonnees())}.</p><div class="barre"><label class="btn" for="donnees">Charger le fichier de données DSES<input type="file" id="donnees" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>${E.installer ? '<button class="btn p" data-act="installer">Installer sur ce téléphone</button>' : ""}</div></div>`;
+  else if (E.injoignable) etat = '<div class="alerte">Le registre n\'est pas joignable pour l\'instant. Les données affichées peuvent ne pas être à jour.</div>';
+  else if (!E.charge) etat = '<p class="note">Chargement du registre…</p>';
+  else if (!n) etat = '<p class="note">Aucun constat enregistré pour l\'instant. La fiche ci-dessous est un exemple ; elle disparaît dès le premier constat.</p>';
+  const seg = (v, cl) => v ? '<i class="' + cl + '" style="flex:' + v + '"></i>' : "";
+  return `<div class="pile">
+    ${CAP.pretes && !CAP.db ? etat : ""}
+    <div class="tuiles">
+      <div class="tuile"><b>${n}</b><span>Constats établis</span></div>
+      <div class="tuile fav"><b>${cpt(AVIS[0])}</b><span>Avis favorables proposés</span></div>
+      <div class="tuile def"><b>${cpt(AVIS[1])}</b><span>Avis défavorables proposés</span></div>
+      <div class="tuile cpl"><b>${cpt(AVIS[2])}</b><span>Compléments d'instruction</span></div>
+      <div class="tuile cpl"><b>${E.courriers.filter(k => !constatDuCourrier(k)).length}<small style="font-size:1.1rem"> / ${E.courriers.length}</small></b><span>Courriers en attente de visite</span></div>
+      <div class="tuile env"><b>${env}<small style="font-size:1.1rem"> / ${n}</small></b><span>Transmis par mail</span></div>
+    </div>
+    <div class="carte"><h3>Position des terrains par rapport à l'emprise</h3>
+      <div class="empilee" role="img" aria-label="Répartition des constats selon la position du terrain">${seg(pos[0], "c-int")}${seg(pos[1], "c-chv")}${seg(pos[2], "c-ext")}${seg(nr, "c-nr")}</div>
+      <div class="legende"><span><i class="c-int"></i>À l'intérieur : ${pos[0]}</span><span><i class="c-chv"></i>À cheval : ${pos[1]}</span><span><i class="c-ext"></i>À l'extérieur : ${pos[2]}</span>${nr ? '<span><i class="c-nr"></i>Non renseignée : ' + nr + "</span>" : ""}</div>
+    </div>
+    ${vueCourriers()}
+    <div class="outils">
+      <h2>Registre des constats</h2>
+      <div class="barre" style="flex:1;justify-content:flex-end">
+        <input type="search" id="filtre" placeholder="Rechercher un nom, une localité, une référence" aria-label="Rechercher dans le registre" value="${esc(E.filtre)}">
+        ${(CAP.downloads || (CAP.pretes && !window.claude)) && n ? '<button class="btn" data-act="csv">Exporter en CSV</button>' : ""}
+        <a class="btn o" href="#nouveau">Nouveau constat</a>
+      </div>
+    </div>
+    ${CAP.pretes && !CAP.db ? "" : etat}
+    <div class="liste" id="liste">${liste.map(carteConstat).join("")}</div>
+    ${n && !liste.length ? '<p class="note">Aucun constat ne correspond à cette recherche.</p>' : ""}
+  </div>`;
+}
+function carteConstat(c) {
+  const a = (c.constat || {}).avis, t = c.terrain || {}, d = c.dossier || {};
+  return `<button class="ligne" ${c.exemple ? "disabled style=\"cursor:default\"" : 'data-ouvrir="' + esc(c.ref) + '"'}>
+    <span class="ref">${esc(c.ref)} · ${esc(dateFr(d.visiteDate))}</span>
+    <span class="nom">${esc((c.pap || {}).nom || "Impacté non renseigné")}</span>
+    <span class="lieu">${esc([t.localite, t.commune].filter(Boolean).join(", ") || "Localité non renseignée")} · ${esc(d.projet || "")}</span>
+    <span class="puces">${c.exemple ? '<span class="puce ex">Exemple</span>' : ""}${a ? '<span class="puce ' + classeAvis(a) + '">' + esc(a) + "</span>" : ""}${(c.envoi || {}).etat === "transmis" ? '<span class="puce env">Mail transmis</span>' : (c.envoi || {}).etat === "remis" ? '<span class="puce env">Remis à la messagerie</span>' : '<span class="puce">Mail à transmettre</span>'}</span>
+  </button>`;
+}
+
+/* ---------- Saisie ---------- */
+const champ = (k, lib, o) => {
+  o = o || {}; const id = "c-" + k.replace(/\./g, "-"), v = lire(E.f, k) || "", err = E.erreurs[k];
+  let ctl;
+  if (o.options) ctl = `<select id="${id}" data-k="${k}">${o.options.map(x => `<option${x === v ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+  else if (o.zone) ctl = `<textarea id="${id}" data-k="${k}" placeholder="${esc(o.aide || "")}">${esc(v)}</textarea>`;
+  else ctl = `<input id="${id}" data-k="${k}" type="${o.type || "text"}" value="${esc(v)}" placeholder="${esc(o.aide || "")}"${o.mode ? ' inputmode="' + o.mode + '"' : ""}>`;
+  return `<div class="champ${o.large ? " large" : ""}"><label for="${id}">${esc(lib)}${o.req ? ' <span class="req">*</span>' : ""}</label>${ctl}${err ? '<span class="erreur">' + esc(err) + "</span>" : ""}</div>`;
+};
+const choix = (k, lib, liste, o) => {
+  o = o || {}; const v = lire(E.f, k), err = E.erreurs[k], actif = x => o.multi ? (v || []).includes(x) : v === x;
+  return `<div class="champ large"><span class="lab" id="l-${k.replace(/\./g, "-")}">${esc(lib)}${o.req ? ' <span class="req">*</span>' : ""}</span><div class="choix${o.cl ? " " + o.cl : ""}" role="group" aria-labelledby="l-${k.replace(/\./g, "-")}">${liste.map(x => `<button type="button" data-choix="${k}" data-v="${esc(x)}"${o.multi ? " data-multi" : ""} aria-pressed="${actif(x)}">${esc(x)}</button>`).join("")}</div>${err ? '<span class="erreur">' + esc(err) + "</span>" : ""}</div>`;
+};
+function blocCourriers() {
+  const f = E.f, sel = E.courriers.find(k => k.id === f.dossier.courrierId);
+  const tri = E.courriers.slice().sort((a, b) => (constatDuCourrier(a) ? 1 : 0) - (constatDuCourrier(b) ? 1 : 0) || String(b.date || "").localeCompare(String(a.date || "")));
+  const ligne = k => `<button type="button" class="pick" data-lier="${esc(k.id)}" data-texte="${esc([k.num, k.expediteur, k.objet, k.localite, k.reference].join(" ").toLowerCase())}" aria-pressed="${k.id === f.dossier.courrierId}"><b>n° ${esc(k.num)} · ${esc(dateFr(k.date))} · ${esc(k.expediteur)}</b><span>${esc(k.objet)}</span>${constatDuCourrier(k) ? '<span class="puce fav">Constat déjà établi</span>' : ""}</button>`;
+  return `<div class="champ large"><span class="lab" id="l-courriers">Courrier en traitement lié à cette visite</span>
+    ${E.courriers.length ? `<input type="search" id="q-courrier" placeholder="Rechercher un numéro, un nom, une localité" aria-label="Rechercher un courrier"><div class="picks" role="group" aria-labelledby="l-courriers"><button type="button" class="pick" data-lier="" data-texte="" aria-pressed="${!sel}"><b>Aucun courrier lié</b><span>Visite sans courrier, ou courrier pas encore enregistré</span></button>${tri.map(ligne).join("")}</div>` : `<p class="note">${CAP.pretes && !CAP.db ? "La liste des courriers n'est pas disponible dans cette vue : saisissez le numéro et la date ci-dessous." : "Aucun courrier enregistré pour l'instant : saisissez le numéro et la date ci-dessous."}</p>`}
+    ${sel ? `<div class="rappel"><h3>Rappel du courrier n° ${esc(sel.num)}</h3><p><b>${esc(sel.objet)}</b></p>${sel.demande ? "<p>" + esc(sel.demande) + "</p>" : ""}${sel.reference ? '<p class="note">Référence : ' + esc(sel.reference) + "</p>" : ""}<p class="note">${sel.codePap ? "Code PAP repris du courrier." : "Ce courrier ne mentionne pas de code PAP : il reste facultatif."} Les informations du courrier sont reprises dans les étapes suivantes ; corrigez-les sur place si besoin.</p></div>` : ""}
+  </div>`;
+}
+function corpsEtape() {
+  const f = E.f;
+  if (ORDRE[E.etape] === "dossier") return `<h2>Le dossier</h2><div class="grille">
+    ${blocCourriers()}
+    ${champ("dossier.projet", "Projet", { options: PROJETS })}${champ("dossier.objet", "Objet de la visite", { options: OBJETS })}
+    ${champ("dossier.courrierNum", "Courrier enregistré sous le n°", { aide: "Numéro d'arrivée" })}${champ("dossier.courrierDate", "Date du courrier", { type: "date" })}
+    ${champ("dossier.visiteDate", "Date de la visite", { type: "date", req: true })}${champ("dossier.visiteHeure", "Heure", { type: "time" })}
+    ${NOMS_AGENTS.length ? `${choix("dossier.agents", "Agents présents à la visite (" + (f.dossier.agents || []).length + " sélectionné" + ((f.dossier.agents || []).length > 1 ? "s" : "") + ")", NOMS_AGENTS, { multi: true })}` : '<p class="note champ large">La liste des agents n\'est pas chargée sur cet appareil : inscrivez les présents ci-dessous, ou chargez le fichier de données DSES depuis le tableau de bord.</p>'}
+    <p class="note champ large">Tous les agents sélectionnés sont inscrits dans le constat et dans le mail.</p>
+    ${champ("dossier.equipe", "Autres personnes présentes", { aide: "Noms et qualités, séparés par des virgules", large: true })}</div>`;
+  if (ORDRE[E.etape] === "impacte") return `<h2>L'impacté</h2><div class="grille">
+    ${champ("pap.nom", "Prénom et nom", { req: true })}${champ("pap.tel", "Téléphone", { type: "tel", mode: "tel" })}
+    ${champ("pap.recensement", "Code PAP ou dossier de recensement (facultatif)", { aide: "À laisser vide s'il n'est pas connu" })}
+    ${choix("pap.presence", "Présence à la visite", PRESENCES)}
+    ${f.pap.presence === "Représenté" ? champ("pap.representant", "Nom et qualité du représentant", { large: true }) : ""}</div>`;
+  if (ORDRE[E.etape] === "terrain") return `<h2>Tracé du terrain</h2><p class="note">Commencez par tracer le terrain, puis renseignez les informations ; le constat est transmis par mail à la dernière étape.</p><div class="grille">
+    ${blocReleve()}
+    ${champ("terrain.localite", "Localité ou quartier", { req: true })}${champ("terrain.commune", "Commune")}
+    ${champ("terrain.reference", "Référence de la parcelle", { aide: "Numéro de lot, de parcelle ou de titre foncier", large: true })}
+    ${champ("terrain.x", "X Est (m), UTM zone 28 Nord", { aide: "234286", mode: "decimal" })}${champ("terrain.y", "Y Nord (m), UTM zone 28 Nord", { aide: "1628446", mode: "decimal" })}
+    ${champ("terrain.lat", "Latitude (facultatif, pour conversion)", { aide: "14.716700", mode: "decimal" })}${champ("terrain.lon", "Longitude (facultatif, pour conversion)", { aide: "-17.467700", mode: "decimal" })}
+    <div class="champ large"><button type="button" class="btn" data-act="position" style="justify-self:start">Prendre ma position actuelle</button></div>
+    <p class="note champ large">Les coordonnées de référence sont en UTM zone 28, hémisphère Nord (WGS 84). Une latitude et une longitude saisies ici sont converties automatiquement.</p>
+    ${champ("terrain.superficie", "Superficie déclarée (m²)", { mode: "decimal" })}
+    ${choix("terrain.position", "Position par rapport à l'emprise du projet", POSITIONS, { req: true })}
+    ${choix("terrain.occupation", "État d'occupation (plusieurs choix possibles)", OCCUPATIONS, { multi: true })}
+    ${champ("terrain.limites", "Limites et repères relevés", { zone: true, large: true, aide: "Voisins, bornes, clôtures, distance à la voie…" })}</div>`;
+  if (ORDRE[E.etape] === "constat") return `<h2>Le constat</h2><div class="pile">
+    <div><h3>Photographies</h3>
+      <div class="depot"><label class="btn" for="prise">Ajouter des photos<input type="file" id="prise" accept="image/*" multiple></label><span class="note">${E.photos.length} photo(s), 12 au maximum. Elles sont réduites avant l'enregistrement.</span></div>
+      ${CAP.pretes && !CAP.assets ? '<p class="alerte" style="margin-top:10px">Avec votre niveau d\'accès, les photos ne seront pas conservées dans le registre. Joignez-les vous-même au mail.</p>' : ""}
+      ${E.photos.length ? '<div class="photos" style="margin-top:12px">' + E.photos.map((p, i) => `<div class="photo"><img src="${p.url}" alt="Photo ${i + 1}"><div class="bas"><input type="text" data-legende="${i}" value="${esc(p.legende)}" placeholder="Légende" aria-label="Légende de la photo ${i + 1}">${p.gps ? `<button type="button" class="btn mini" data-gps="${i}">Utiliser sa position</button>` : ""}<button type="button" class="btn mini d" data-retirer="${i}">Retirer</button></div></div>`).join("") + "</div>" : ""}
+    </div>
+    <div class="grille">
+      ${choix("recasement.site", "Parcelle attribuée sur un site de recasement", SITES)}
+      ${champ("recasement.lot", "Numéro de lot")}
+      ${champ("constat.observations", "Observations de l'équipe", { zone: true, large: true, aide: "Ce qui a été constaté sur place, en présence de l'impacté" })}
+      ${choix("constat.avis", "Proposition d'avis de l'équipe", AVIS, { req: true, cl: "avis" })}
+    </div></div>`;
+  const c = assembler();
+  return `<h2>Vérification et envoi par mail</h2><div class="pile">
+    ${sections(c).map(([t, l]) => `<div><h3>${esc(t)}</h3><dl class="donnees">${l.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl></div>`).join("")}
+    <div><h3>Signatures</h3><div class="signatures">
+      <div class="sig"><span class="lab">Impacté ou représentant</span><canvas id="sig-pap" width="600" height="220" aria-label="Zone de signature de l'impacté"></canvas><button type="button" class="btn mini" data-effacer="pap">Effacer</button></div>
+      <div class="sig"><span class="lab">Chef d'équipe</span><canvas id="sig-agent" width="600" height="220" aria-label="Zone de signature du chef d'équipe"></canvas><button type="button" class="btn mini" data-effacer="agent">Effacer</button></div>
+    </div></div>
+    <div class="grille">${(E.f.dossier.agents || []).length ? champ("signataire", "Constat établi par", { options: [""].concat(E.f.dossier.agents), large: true }) : champ("signataire", "Constat établi par", { aide: "Prénom et nom du chef d'équipe", large: true })}</div>
+    <div><h3>Destinataires du mail</h3><div class="dest">${DEST_TB.map(d => "<code>" + esc(d) + " · constat et tableau de bord</code>").join("")}${DEST_SIMPLE.map(d => "<code>" + esc(d) + " · constat</code>").join("")}</div></div>
+    <div class="barre"><button class="btn o" data-act="transmettre"${E.occupe ? " disabled" : ""}>${PARTAGE ? "Enregistrer, puis envoyer par mail" : "Enregistrer et transmettre par mail"}</button><button class="btn" data-act="enregistrer"${E.occupe ? " disabled" : ""}>Enregistrer sans transmettre</button></div>
+  </div>`;
+}
+function vueSaisie() {
+  return `<div class="pile">
+    <ol class="etapes">${ETAPES.map((e, i) => `<li class="${i < E.etape ? "fait" : i === E.etape ? "ici" : ""}"><button type="button" data-etape="${i}" ${i === E.etape ? 'aria-current="step"' : ""}><span class="trait"></span><span class="lib">${i + 1}. ${e}</span></button></li>`).join("")}</ol>
+    <div class="carte pile">${corpsEtape()}</div>
+    <div class="pied-etape">
+      <div class="barre">${E.etape > 0 ? '<button class="btn" data-act="precedent">Précédent</button>' : ""}<button class="btn d" data-act="vider">${E.confirme ? "Confirmer l'effacement" : "Effacer la saisie"}</button></div>
+      ${E.etape < 4 ? '<button class="btn p" data-act="suivant">Suivant</button>' : ""}
+    </div>
+  </div>`;
+}
+const REGLES = [[["terrain.localite", "Indiquez la localité."], ["terrain.position", "Choisissez la position par rapport à l'emprise."]], [["dossier.visiteDate", "Indiquez la date de la visite."]], [["pap.nom", "Indiquez le prénom et le nom de l'impacté."]], [["constat.avis", "Choisissez une proposition d'avis."]], []];
+function valider(jusqua) {
+  E.erreurs = {}; let premiere = -1;
+  for (let i = 0; i <= jusqua; i++) for (const [k, m] of REGLES[i]) if (!String(lire(E.f, k) || "").trim()) { E.erreurs[k] = m; if (premiere < 0) premiere = i; }
+  return premiere;
+}
+function assembler() {
+  const c = JSON.parse(JSON.stringify(E.f));
+  c.ref = E.ref || (E.ref = "CT-" + aujourdHui().replace(/-/g, "") + "-" + Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 31)]).join(""));
+  c.photos = E.photos.map(p => ({ legende: p.legende }));
+  c.signatures = { pap: E.sig.pap, agent: E.sig.agent };
+  return c;
+}
+function majCoord(source) {
+  const t = E.f.terrain;
+  if (source === "terrain.lat" || source === "terrain.lon") {
+    const la = nombre(t.lat), lo = nombre(t.lon);
+    if (la != null && lo != null && Math.abs(la) <= 84 && Math.abs(lo) <= 180) { const u = UTM.vers(la, lo); t.x = String(Math.round(u.x)); t.y = String(Math.round(u.y)); }
+  } else {
+    const x = nombre(t.x), y = nombre(t.y);
+    if (x != null && y != null && x > 100000 && x < 900000 && y > 0 && y < 9400000) { const g = UTM.depuis(x, y); t.lat = g.lat.toFixed(6); t.lon = g.lon.toFixed(6); }
+  }
+  for (const k of ["lat", "lon", "x", "y"]) { const el = $("#c-terrain-" + k); if (el && "terrain." + k !== source) el.value = t[k]; }
+}
+function brancherSignatures() {
+  for (const qui of ["pap", "agent"]) {
+    const cv = $("#sig-" + qui); if (!cv) continue;
+    const ctx = cv.getContext("2d"); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#10243A";
+    if (E.sig[qui]) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0); im.src = E.sig[qui]; }
+    let trace = false; const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+    cv.addEventListener("pointerdown", e => { trace = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} const [x, y] = pt(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + .1, y + .1); ctx.stroke(); e.preventDefault(); });
+    cv.addEventListener("pointermove", e => { if (!trace) return; const [x, y] = pt(e); ctx.lineTo(x, y); ctx.stroke(); });
+    const fin = () => { if (!trace) return; trace = false; E.sig[qui] = cv.toDataURL("image/png"); };
+    cv.addEventListener("pointerup", fin); cv.addEventListener("pointercancel", fin); cv.addEventListener("pointerleave", fin);
+  }
+}
+
+/* ---------- Enregistrement et transmission ---------- */
+function sauverLocaux() { try { localStorage.setItem("constat-locaux", JSON.stringify(E.docs)); return true; } catch (e) { return false; } }
+async function enregistrer() {
+  const c = assembler();
+  c.creeLe = new Date().toISOString(); c.auteur = CAP.uid || ""; c.envoi = { etat: "à transmettre", date: "" };
+  const bilan = { photosPerdues: 0, registre: false };
+  c.photos = [];
+  try { E.photoMem[c.ref] = await Promise.all(E.photos.map(async p => ({ url: await enDataUrl(p.blob), legende: p.legende }))); } catch (e) {}
+  const gardees = !CAP.assets && E.photos.length ? await photosGarder(c.ref, E.photoMem[c.ref] || []) : false;
+  for (const p of E.photos) {
+    if (!CAP.assets) { if (gardees) c.photos.push({ legende: p.legende, local: true }); else bilan.photosPerdues++; continue; }
+    try { const r = await CAP.assets.upload(p.blob, { type: "image/jpeg" }); c.photos.push({ id: r.id, legende: p.legende }); } catch (e) { bilan.photosPerdues++; }
+  }
+  if (CAP.db) {
+    try { const st = JSON.parse(JSON.stringify(c)); if (st.terrain.releve && st.terrain.releve.points) st.terrain.releve.points = st.terrain.releve.points.reduce((a, p) => a.concat(p), []); await CAP.db.collection("constats").doc(c.ref).set(st); bilan.registre = true; }
+    catch (e) { bilan.erreur = e && e.code === "invalid_argument" ? "Votre niveau d'accès ne permet pas d'écrire dans le registre : demandez le rôle Contributeur sur l'application." : e && e.code === "quota_exceeded" ? "Le registre est plein : il faut supprimer d'anciens constats." : "Le registre n'a pas répondu : le constat n'y est pas enregistré."; }
+  }
+  if (!CAP.db) { E.docs = [c].concat(E.docs.filter(d => d.ref !== c.ref)); bilan.surAppareil = sauverLocaux(); }
+  E.local[c.ref] = c; E.sel = c.ref; E.retour = bilan;
+  return c;
+}
+const MESSAGES = {
+  needs_reauth: "La connexion à Microsoft 365 a expiré. Reconnectez-la dans Claude (Paramètres, Connecteurs), puis transmettez à nouveau.",
+  server_not_connected: "Le connecteur Microsoft 365 n'est pas ajouté à votre compte Claude. Ajoutez-le dans Paramètres, Connecteurs, ou utilisez l'envoi manuel ci-dessous.",
+  selection_required: "Plusieurs connecteurs Microsoft 365 sont disponibles : choisissez-en un dans Claude, puis transmettez à nouveau.",
+  not_in_manifest: "L'envoi par Outlook n'est pas autorisé pour cette application sur votre compte. Utilisez l'envoi manuel ci-dessous.",
+  approval_required: "L'envoi n'a pas été approuvé. Appuyez à nouveau sur Transmettre et acceptez la demande d'autorisation.",
+  consent_required: "L'envoi n'a pas été approuvé. Appuyez à nouveau sur Transmettre et acceptez la demande d'autorisation.",
+  blocked_by_policy: "La politique de votre organisation bloque l'envoi de mails depuis cette application. Utilisez l'envoi manuel ci-dessous.",
+  server_unavailable: "Outlook n'a pas confirmé l'envoi. Vérifiez vos Éléments envoyés avant de transmettre à nouveau.",
+  upstream_error: "Outlook n'a pas confirmé l'envoi. Vérifiez vos Éléments envoyés avant de transmettre à nouveau.",
+  cancelled: "L'envoi a été annulé."
+};
+const SANS_GMAIL = ["server_not_connected", "not_in_manifest", "needs_reauth", "selection_required", "blocked_by_policy", "approval_required", "consent_required", "capability_disabled", "capability_removed", "not_granted", "server_not_found"];
+async function marquerTransmis(c, par, etat) {
+  const envoi = { etat: etat || "transmis", date: new Date().toISOString(), par };
+  E.local[c.ref] = Object.assign({}, c, { envoi });
+  if (CAP.db) { try { await CAP.db.collection("constats").doc(c.ref).update({ envoi }); } catch (e) {} }
+  else { E.docs = E.docs.map(d => d.ref === c.ref ? Object.assign({}, d, { envoi }) : d); sauverLocaux(); }
+}
+async function transmettre(c) {
+  if (!CAP.mcp) return { ok: false, message: "L'envoi direct n'est pas disponible ici. Téléchargez le PDF, puis appuyez sur « Ouvrir dans ma messagerie » et joignez-le au mail adressé aux trois destinataires." };
+  const nom = "Constat_" + c.ref + ".pdf";
+  let blob = null; try { blob = await pdfConstat(c); } catch (e) {}
+  let fichiers = false, gmail = false;
+  try { const l = await CAP.mcp.listTools(); fichiers = !!l.fileArgs; gmail = (l.servers || []).some(s => s.server === "Gmail" && s.authStatus !== "needs_reauth"); } catch (e) {}
+  let piece = null;
+  if (blob && gmail) {
+    if (fichiers) piece = () => ({ $file: { data: blob, name: nom, type: "application/pdf" } });
+    else { let b = blob; if (b.size > 650000) { try { b = await pdfConstat(c, true); } catch (e) { b = null; } } if (b && b.size <= 650000) { const b64 = String(await enDataUrl(b)).split(",")[1]; piece = () => b64; } }
+  }
+  if (piece) {
+    const viaGmail = (dest, tb) => CAP.mcp.callTool("Gmail", "send_message", { to: dest, subject: sujetMail(c), htmlBody: mailHtml(c, tb, true), body: mailTexte(c), attachments: [{ filename: nom, mimeType: "application/pdf", content: piece() }] });
+    let repli = false;
+    try { await viaGmail(DEST_TB, true); }
+    catch (e) { if (SANS_GMAIL.includes(e && e.code)) repli = true; else return { ok: false, message: e && e.code === "tool_error" ? "Gmail a refusé l'envoi : " + String(e.message || "").slice(0, 200) : "Gmail n'a pas confirmé l'envoi. Vérifiez vos messages envoyés avant de transmettre à nouveau." }; }
+    if (!repli) {
+      try { await viaGmail(DEST_SIMPLE, false); }
+      catch (e) { return { ok: false, message: "Constat, PDF et tableau de bord transmis à " + DEST_TB.join(" et ") + ". L'envoi à " + DEST_SIMPLE.join(", ") + " n'a pas abouti : vérifiez vos messages envoyés avant de transmettre à nouveau." }; }
+      await marquerTransmis(c, "Gmail");
+      return { ok: true, message: "Mail transmis avec le constat en PDF en pièce jointe (photos, signatures, plan du terrain), depuis votre boîte Gmail, aux trois destinataires. Le tableau de bord accompagne le mail de " + DEST_TB.join(" et ") + "." };
+    }
+  }
+  const echec = e => { const code = e && e.code; return MESSAGES[code] || (code === "tool_error" ? "Outlook a refusé l'envoi : " + String(e.message || "").slice(0, 200) : "L'envoi n'a pas abouti. Utilisez l'envoi manuel ci-dessous."); };
+  const sansPdf = " Le PDF n'est pas joint : Outlook n'accepte pas de pièce jointe depuis l'application. Pour l'envoyer directement, reliez un compte Gmail à Claude, ou téléchargez le PDF et envoyez-le en pièce jointe.";
+  try { await CAP.mcp.callTool(SERVEUR, OUTIL, { to: DEST_TB, subject: sujetMail(c), body: mailHtml(c, true), bodyType: "html" }); }
+  catch (e) { return { ok: false, message: echec(e) }; }
+  let reste = "";
+  try { await CAP.mcp.callTool(SERVEUR, OUTIL, { to: DEST_SIMPLE, subject: sujetMail(c), body: mailHtml(c, false), bodyType: "html" }); }
+  catch (e) { reste = echec(e); }
+  if (reste) return { ok: false, message: "Constat et tableau de bord transmis à " + DEST_TB.join(" et ") + ". L'envoi du constat à " + DEST_SIMPLE.join(", ") + " n'a pas abouti : " + reste };
+  await marquerTransmis(c, "Outlook");
+  return { ok: true, message: "Constat et tableau de bord transmis à " + DEST_TB.join(" et ") + " ; constat transmis à " + DEST_SIMPLE.join(", ") + ", depuis votre boîte Outlook." + sansPdf };
+}
+async function finaliser(avecMail) {
+  const manque = valider(4);
+  if (manque >= 0) { E.etape = manque; rendu(); toast("Complétez les champs signalés."); return; }
+  E.occupe = true; rendu();
+  const c = await enregistrer();
+  if (avecMail && !PARTAGE) E.retour.mail = await transmettre(c);
+  if (avecMail && PARTAGE) E.retour.mail = { ok: true, message: "Constat enregistré. Appuyez sur « Envoyer par mail avec le PDF » pour ouvrir votre messagerie." };
+  E.occupe = false; E.f = vide(); E.photos.forEach(p => URL.revokeObjectURL(p.url)); E.photos = []; E.sig = { pap: "", agent: "" }; E.etape = 0; E.ref = null; E.erreurs = {}; effacerBrouillon();
+  if (location.hash === "#fiche") rendu(); else location.hash = "#fiche";
+}
+
+/* ---------- Constat en PDF (texte, photos, signatures) ---------- */
+const propre = v => String(v == null ? "" : v).replace(/[\u2013\u2014]/g, "-").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u0153/g, "oe").replace(/\u0152/g, "OE").replace(/[\u00a0\u202f]/g, " ").replace(/\u2026/g, "...").replace(/\u00b2/g, "2").replace(/[^\x00-\xff]/g, "?");
+const enDataUrl = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(blob); });
+const dimensions = url => new Promise(ok => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.onerror = () => ok(null); i.src = url; });
+async function imagesDuConstat(c) {
+  const mem = E.photoMem[c.ref]; if (mem && mem.length) return mem;
+  if ((c.photos || []).some(p => p.local)) { const loc = (await photosLire(c.ref)).filter(p => p && typeof p.url === "string" && p.url.startsWith("data:image/")); if (loc.length) { E.photoMem[c.ref] = loc; return loc; } }
+  const out = [];
+  for (const p of (c.photos || [])) {
+    if (!/^[\w-]{8,80}$/.test(p.id || "")) continue;
+    try { const r = await fetch("/_blob/" + p.id); if (r.ok) out.push({ url: await enDataUrl(await r.blob()), legende: p.legende || "" }); } catch (e) {}
+  }
+  return out;
+}
+async function alleger(url) { const d = await dimensions(url); if (!d) return url; const k = Math.min(1, 700 / Math.max(d[0], d[1])), cv = document.createElement("canvas"), im = new Image(); cv.width = Math.round(d[0] * k); cv.height = Math.round(d[1] * k); await new Promise(ok => { im.onload = ok; im.onerror = ok; im.src = url; }); const x = cv.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); return cv.toDataURL("image/jpeg", 0.5); }
+async function pdfConstat(c, leger) {
+  const J = window.jspdf && window.jspdf.jsPDF; if (!J) return null;
+  const doc = new J({ unit: "mm", format: "a4" }), L = 15, W = 180, BLEU = [0, 79, 145], OR = [202, 99, 31], GRIS = [84, 103, 117], NOIR = [29, 42, 54];
+  let y = 40;
+  const saut = h => { if (y + h > 280) { doc.addPage(); y = 18; } };
+  const titre = t => { doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor(...OR); doc.text(propre(t.toUpperCase()), L, y); y += 2; doc.setDrawColor(211, 220, 228); doc.setLineWidth(0.2); doc.line(L, y, L + W, y); y += 5; };
+  doc.setFont("helvetica", "bold"); doc.setFontSize(8); doc.setTextColor(...OR); doc.text("APIX S.A. - DIRECTION DE LA SAUVEGARDE ENVIRONNEMENTALE ET SOCIALE", L, 14);
+  doc.setFontSize(20); doc.setTextColor(...BLEU); doc.text("CONSTAT DE TERRAIN", L, 23);
+  doc.setFontSize(10); doc.setTextColor(...GRIS); doc.text(propre(c.ref + " - visite du " + dateFr(c.dossier.visiteDate) + (c.constat.avis ? " - avis proposé : " + c.constat.avis : "")), L, 29);
+  doc.setFillColor(...BLEU); doc.rect(L, 32, W * 0.82, 1.2, "F"); doc.setFillColor(...OR); doc.rect(L + W * 0.82, 32, W * 0.18, 1.2, "F");
+  let imgs = await imagesDuConstat(c);
+  if (leger) imgs = await Promise.all(imgs.map(async im => ({ url: await alleger(im.url), legende: im.legende })));
+  for (const [t, l] of sections(c)) {
+    saut(16); titre(t);
+    for (let [a, b] of l) {
+      if (a === "Photographies") b = imgs.length ? imgs.length + " jointe(s) à ce document" : b;
+      doc.setFont("helvetica", "normal"); doc.setFontSize(10);
+      const lv = doc.splitTextToSize(propre(b), W - 58), la = doc.splitTextToSize(propre(a), 54), h = Math.max(lv.length, la.length) * 4.6 + 1.8;
+      saut(h); doc.setFontSize(9); doc.setTextColor(...GRIS); doc.text(la, L, y); doc.setFontSize(10); doc.setTextColor(...NOIR); doc.text(lv, L + 58, y); y += h;
+    }
+    y += 3;
+  }
+  const rel = (c.terrain || {}).releve;
+  if (rel && rel.points && rel.points.length >= 2) {
+    const bw = 130, bh = 95; saut(bh + 22); titre("Plan du terrain relevé (UTM zone 28 Nord)");
+    const cd = cadre(rel.points, bw, bh, 12), q = rel.points.map(cd.f).map(p => [L + p[0], y + p[1]]);
+    doc.setDrawColor(211, 220, 228); doc.setLineWidth(0.2); doc.rect(L, y, bw, bh);
+    doc.setFillColor(230, 239, 247); doc.setDrawColor(...BLEU); doc.setLineWidth(0.5); doc.lines(q.slice(1).map((p, i) => [p[0] - q[i][0], p[1] - q[i][1]]), q[0][0], q[0][1], [1, 1], "FD", true);
+    if (rel.points.length <= 20) { doc.setFont("helvetica", "bold"); doc.setFontSize(7.5); q.forEach((p, i) => { doc.setFillColor(...OR); doc.circle(p[0], p[1], 0.8, "F"); doc.setTextColor(...NOIR); doc.text("S" + (i + 1), p[0] + 1.4, p[1] - 1.2); }); }
+    const le = cd.echelle * cd.k; doc.setDrawColor(...NOIR); doc.setLineWidth(0.3); doc.line(L + 4, y + bh - 4, L + 4 + le, y + bh - 4); doc.line(L + 4, y + bh - 5.2, L + 4, y + bh - 2.8); doc.line(L + 4 + le, y + bh - 5.2, L + 4 + le, y + bh - 2.8);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...NOIR); doc.text(cd.echelle + " m", L + 4 + le / 2, y + bh - 6, { align: "center" });
+    doc.line(L + bw - 7, y + 14, L + bw - 7, y + 5); doc.line(L + bw - 9, y + 8, L + bw - 7, y + 5); doc.line(L + bw - 5, y + 8, L + bw - 7, y + 5); doc.setFont("helvetica", "bold"); doc.text("N", L + bw - 7, y + 18, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...NOIR);
+    doc.text(["Sommets : " + rel.points.length, "Surface : " + milliers(rel.surface) + " m2", "Périmètre : " + milliers(rel.perimetre) + " m", "Source :"].concat(doc.splitTextToSize(propre(SOURCES[rel.source] || "relevé"), 44)), L + bw + 5, y + 6);
+    doc.setFontSize(7.5); doc.setTextColor(...GRIS); doc.text(doc.splitTextToSize("Croquis indicatif : les limites représentées n'ont pas valeur de bornage.", 44), L + bw + 5, y + 34);
+    y += bh + 8;
+  }
+  if (imgs.length) {
+    saut(85); titre("Photographies");
+    const bw = 87, bh = 65; let col = 0;
+    for (const im of imgs) {
+      const d = await dimensions(im.url); if (!d) continue;
+      if (col === 0) saut(bh + 12);
+      const k = Math.min(bw / d[0], bh / d[1]), w = d[0] * k, h = d[1] * k, x = L + col * (bw + 6);
+      try { doc.addImage(im.url, /^data:image\/png/.test(im.url) ? "PNG" : "JPEG", x + (bw - w) / 2, y + (bh - h) / 2, w, h); } catch (e) { continue; }
+      doc.setDrawColor(211, 220, 228); doc.rect(x, y, bw, bh);
+      if (im.legende) { doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...GRIS); doc.text(doc.splitTextToSize(propre(im.legende), bw).slice(0, 2), x, y + bh + 4); }
+      if (col === 1) { col = 0; y += bh + 13; } else col = 1;
+    }
+    if (col === 1) y += bh + 13;
+  }
+  const sig = c.signatures || {}, sigs = [["Impacté ou représentant", sig.pap], ["Chef d'équipe" + (c.signataire ? " : " + c.signataire : ""), sig.agent]].filter(x => typeof x[1] === "string" && x[1].startsWith("data:image/png;base64,"));
+  if (sigs.length) {
+    saut(52); titre("Signatures");
+    sigs.forEach(([lib, url], i) => { const x = L + i * 93; try { doc.addImage(url, "PNG", x, y, 87, 32); } catch (e) {} doc.setDrawColor(211, 220, 228); doc.rect(x, y, 87, 32); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...GRIS); doc.text(propre(lib), x, y + 36); });
+    y += 42;
+  }
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...GRIS); doc.text(propre("Constat " + c.ref + " - " + (c.pap.nom || "")), L, 290); doc.text("Page " + i + " / " + n, L + W, 290, { align: "right" }); }
+  return doc.output("blob");
+}
+async function telechargerPdf(c) {
+  toast("Préparation du PDF…");
+  let blob = null; try { blob = await pdfConstat(c); } catch (e) {}
+  if (!blob) { if (!window.claude) { try { window.print(); } catch (e) {} return; } return toast("Le PDF n'a pas pu être préparé : vérifiez la connexion, puis réessayez."); }
+  const nom = "Constat_" + c.ref + ".pdf";
+  if (CAP.downloads) { try { await CAP.downloads.save({ filename: nom, data: blob }); toast("PDF enregistré : joignez-le au mail."); } catch (x) { if (!x || x.code !== "declined") toast("Le PDF n'a pas pu être enregistré sur cet appareil."); } return; }
+  if (window.claude) return toast("Le téléchargement n'est pas disponible dans cette vue.");
+  const u = URL.createObjectURL(blob), l = document.createElement("a"); l.href = u; l.download = nom; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+
+/* ---------- Envoi par la messagerie du téléphone, PDF joint ---------- */
+const PARTAGE = !window.claude && typeof navigator.share === "function" && typeof navigator.canShare === "function";
+const PDF_PRET = {};
+function preparerPdf(c) { if (!PARTAGE || PDF_PRET[c.ref]) return; PDF_PRET[c.ref] = "en cours"; pdfConstat(c).then(b => { PDF_PRET[c.ref] = b || null; if (route() === "fiche") rendu(); }).catch(() => { PDF_PRET[c.ref] = null; }); }
+async function envoyerParMessagerie(c) {
+  let b = PDF_PRET[c.ref]; if (!b || b === "en cours") { try { b = await pdfConstat(c); } catch (x) { b = null; } }
+  if (!b) return toast("Le PDF n'a pas pu être préparé : vérifiez la connexion, puis réessayez.");
+  const f = new File([b], "Constat_" + c.ref + ".pdf", { type: "application/pdf" });
+  if (!navigator.canShare({ files: [f] })) { toast("Cet appareil ne peut pas joindre le fichier : téléchargez le PDF et joignez-le au mail."); return; }
+  try { navigator.clipboard.writeText(DEST.join("; ")).catch(() => {}); } catch (x) {}
+  try {
+    await navigator.share({ files: [f], title: sujetMail(c), text: "Destinataires : " + DEST.join(" ; ") + "\n\n" + mailTexte(c) + "\n\n" + tableauTexte(c) });
+    await marquerTransmis(c, "messagerie du téléphone", "remis");
+    E.retour = { mail: { ok: true, message: "Constat remis à votre messagerie avec le PDF joint. Les adresses des destinataires sont copiées : collez-les dans le champ « À », puis envoyez." } };
+  } catch (x) { if (x && x.name !== "AbortError") toast("Le partage n'a pas abouti : téléchargez le PDF et joignez-le au mail."); }
+  rendu();
+}
+
+/* ---------- Fiche ---------- */
+async function photosLocales() {
+  const c = constatChoisi(), zone = $("#photos-locales"); if (!c || !zone || !(c.photos || []).some(p => p.local)) return;
+  const l = await imagesDuConstat(c); if (!$("#photos-locales") || !l.length) return;
+  $("#photos-locales").innerHTML = "<h3>Photographies</h3><div class=\"photos\">" + l.map((p, i) => `<figure class="photo"><img src="${esc(p.url)}" alt="Photo ${i + 1}">${p.legende ? '<figcaption class="bas note">' + esc(p.legende) + "</figcaption>" : ""}</figure>`).join("") + "</div>";
+}
+function constatChoisi() { return E.docs.find(c => c.ref === E.sel) || E.local[E.sel] || null; }
+function vueFiche() {
+  const c = constatChoisi();
+  if (!c) return '<div class="carte pile"><p>Ce constat n\'est plus disponible.</p><a class="btn" href="#registre">Retour au tableau de bord</a></div>';
+  const b = E.retour, a = c.constat.avis, transmis = (c.envoi || {}).etat === "transmis";
+  let bandeaux = "";
+  if (b) {
+    if (b.registre) bandeaux += '<div class="alerte ok">Constat enregistré dans le registre.</div>';
+    else if (b.erreur) bandeaux += '<div class="alerte ko">' + esc(b.erreur) + "</div>";
+    else if (b.registre === false && !CAP.db) bandeaux += b.surAppareil ? '<div class="alerte ok">Constat conservé sur cet appareil. Transmettez-le maintenant par mail : il n\'est pas dans le registre partagé.</div>' : '<div class="alerte">Constat non conservé : il reste affiché tant que cette page est ouverte. Transmettez-le maintenant par mail.</div>';
+    if (b.photosPerdues) bandeaux += '<div class="alerte">' + b.photosPerdues + " photo(s) non conservée(s) dans le registre : téléchargez le PDF maintenant, il les contient encore.</div>";
+    if (b.mail) bandeaux += '<div class="alerte ' + (b.mail.ok ? "ok" : "ko") + '">' + esc(b.mail.message) + "</div>";
+  }
+  preparerPdf(c);
+  const photos = (c.photos || []).filter(p => /^[\w-]{8,80}$/.test(p.id || ""));
+  const sig = c.signatures || {}, okSig = s => typeof s === "string" && s.startsWith("data:image/png;base64,");
+  const manuel = "mailto:" + DEST.join(",") + "?subject=" + encodeURIComponent(sujetMail(c)) + "&body=" + encodeURIComponent(mailTexte(c).slice(0, 1700));
+  return `<div class="pile">
+    ${bandeaux}
+    <div class="carte pile">
+      <div class="fiche-tete">
+        <div><div class="kicker">${esc(c.ref)} · ${esc(dateFr(c.dossier.visiteDate))}</div><h2 style="font-size:1.4rem;margin-top:4px">${esc(c.pap.nom)}</h2><p class="note">${esc([c.terrain.localite, c.terrain.commune].filter(Boolean).join(", "))} · ${esc(c.dossier.projet)}</p></div>
+        <div class="puces">${a ? '<span class="puce ' + classeAvis(a) + '">' + esc(a) + "</span>" : ""}<span class="puce${transmis || (c.envoi || {}).etat === "remis" ? " env" : ""}">${transmis ? "Mail transmis le " + esc(dateFr((c.envoi.date || "").slice(0, 10))) : (c.envoi || {}).etat === "remis" ? "Remis à la messagerie le " + esc(dateFr((c.envoi.date || "").slice(0, 10))) : "Mail à transmettre"}</span></div>
+      </div>
+      ${sections(c).map(([t, l]) => `<div><h3>${esc(t)}</h3><dl class="donnees">${l.map(([x, y]) => `<dt>${esc(x)}</dt><dd>${esc(y)}</dd>`).join("")}</dl></div>`).join("")}
+      ${photos.length ? '<div><h3>Photographies</h3><div class="photos">' + photos.map((p, i) => `<figure class="photo"><img src="/_blob/${esc(p.id)}" alt="Photo ${i + 1}" loading="lazy">${p.legende ? '<figcaption class="bas note">' + esc(p.legende) + "</figcaption>" : ""}</figure>`).join("") + "</div></div>" : ""}
+      <div id="photos-locales"></div>
+      ${okSig(sig.pap) || okSig(sig.agent) ? '<div><h3>Signatures</h3><div class="signatures">' + (okSig(sig.pap) ? '<div class="sig"><span class="lab">Impacté ou représentant</span><img src="' + esc(sig.pap) + '" alt="Signature de l\'impacté"></div>' : "") + (okSig(sig.agent) ? '<div class="sig"><span class="lab">Chef d\'équipe</span><img src="' + esc(sig.agent) + '" alt="Signature du chef d\'équipe"></div>' : "") + "</div></div>" : ""}
+    </div>
+    <div class="carte pile">
+      <h3 style="margin:0">Transmission par mail</h3>
+      <div class="dest">${DEST_TB.map(d => "<code>" + esc(d) + " · constat et tableau de bord</code>").join("")}${DEST_SIMPLE.map(d => "<code>" + esc(d) + " · constat</code>").join("")}</div>
+      <div class="barre">${PARTAGE ? `<button class="btn o" data-act="messagerie">${PDF_PRET[c.ref] === "en cours" ? "Envoyer par mail (PDF en préparation…)" : "Envoyer par mail avec le PDF"}</button>` : `<button class="btn o" data-act="renvoyer"${E.occupe ? " disabled" : ""}>${transmis ? "Transmettre à nouveau" : "Transmettre par mail"}</button>`}<button class="btn p" data-act="pdf">Télécharger le constat en PDF</button><button class="btn" data-act="copier">Copier le texte du constat</button><a class="btn" href="${esc(manuel)}">Ouvrir dans ma messagerie</a></div>
+      <p class="note">${PARTAGE ? "Le bouton ouvre la messagerie de votre téléphone avec le constat en PDF déjà joint (tracé du terrain, photos, signatures) et le texte du constat dans le message." : "Avec un compte Gmail relié à Claude, le bouton Transmettre envoie le mail avec le constat en PDF en pièce jointe (tracé du terrain, photos, signatures). Avec Outlook seul, le mail part en texte et le PDF doit être joint à la main."}</p>
+      <p class="note"> S'il n'est pas disponible, copiez le texte ou ouvrez votre messagerie, puis adressez le constat aux trois destinataires ci-dessus. Le texte copié se termine par le tableau de bord, destiné aux deux premiers.</p>
+    </div>
+    <div class="barre"><a class="btn" href="#registre">Retour au tableau de bord</a><a class="btn p" href="#nouveau">Nouveau constat</a>${CAP.admin && E.docs.some(d => d.ref === c.ref) ? '<button class="btn d" data-act="supprimer">' + (E.confirme ? "Confirmer la suppression définitive" : "Supprimer ce constat") + "</button>" : ""}</div>
+  </div>`;
+}
+
+/* ---------- Rendu et événements ---------- */
+function route() { const h = location.hash.replace("#", ""); return h === "nouveau" || h === "fiche" ? h : "registre"; }
+function rendu() {
+  const r = route(), v = $("#vue");
+  $("#nav-registre").toggleAttribute("aria-current", r !== "nouveau"); if (r !== "nouveau") $("#nav-registre").setAttribute("aria-current", "page");
+  if (r === "nouveau") $("#nav-nouveau").setAttribute("aria-current", "page"); else $("#nav-nouveau").removeAttribute("aria-current");
+  v.innerHTML = r === "nouveau" ? vueSaisie() : r === "fiche" ? vueFiche() : vueRegistre();
+  if (r === "nouveau" && E.etape === 4) brancherSignatures();
+  if (r === "nouveau" && E.marche.actif) majMarche();
+  if (r === "fiche") photosLocales();
+}
+window.addEventListener("hashchange", () => { if (E.marche.actif) arreterMarche(false); E.confirme = false; if (route() !== "fiche") E.retour = null; rendu(); window.scrollTo(0, 0); });
+const vue = $("#vue");
+vue.addEventListener("input", e => {
+  const t = e.target;
+  if (t.id === "filtre") { E.filtre = t.value; const l = $("#liste"); if (l) { const q = E.filtre.trim().toLowerCase(); l.innerHTML = E.docs.filter(c => !q || [c.ref, (c.pap || {}).nom, (c.terrain || {}).localite, (c.terrain || {}).commune, (c.dossier || {}).projet].join(" ").toLowerCase().includes(q)).map(carteConstat).join(""); } return; }
+  if (t.id === "q-courrier") { const q = t.value.trim().toLowerCase(); document.querySelectorAll(".pick[data-lier]").forEach(b => { b.hidden = !!q && !!b.dataset.lier && !b.dataset.texte.includes(q); }); return; }
+  if (t.dataset.sommet) { E.sommet[t.dataset.sommet] = t.value; return; }
+  if (t.dataset.nc) { E.nc[t.dataset.nc] = t.value; return; }
+  if (t.dataset.legende != null) { const p = E.photos[+t.dataset.legende]; if (p) p.legende = t.value; return; }
+  const k = t.dataset.k; if (!k) return;
+  ecrire(E.f, k, t.value); if (E.erreurs[k]) delete E.erreurs[k];
+  if (/^terrain\.(lat|lon|x|y)$/.test(k)) majCoord(k);
+  differer();
+});
+vue.addEventListener("change", e => {
+  if (e.target.id === "prise" && e.target.files.length) ajouterPhotos(e.target.files);
+  if (e.target.id === "donnees" && e.target.files.length) { e.target.files[0].text().then(tx => { let d = null; try { d = JSON.parse(tx); } catch (x) {} if (!appliquerDonnees(d)) return toast("Ce fichier n'est pas un fichier de données DSES."); try { localStorage.setItem("constat-donnees", JSON.stringify({ agents: AGENTS, destinataires: { avecTableau: DEST_TB, constat: DEST_SIMPLE }, courriers: COURRIERS_INTEGRES })); } catch (x) {} toast("Données chargées : " + etatDonnees() + "."); rendu(); }).catch(() => toast("Le fichier n'a pas pu être lu.")); }
+  if (e.target.id === "trace" && e.target.files.length) { e.target.files[0].text().then(tx => { let pts = []; try { pts = lireTrace(tx); } catch (x) {} if (pts.length < 3) { toast("Ce fichier ne contient pas de trace exploitable (il faut au moins trois points)."); return; } E.marche.erreur = ""; fixerReleve(pts, "trace"); differer(); rendu(); toast("Trace importée : " + E.f.terrain.releve.points.length + " sommets retenus."); }).catch(() => toast("Le fichier n'a pas pu être lu.")); }
+  if (e.target.id === "c-courrier") { lierCourrier(e.target.value); E.erreurs = {}; differer(); rendu(); }
+});
+vue.addEventListener("click", async e => {
+  const t = e.target.closest("button,[data-act]"); if (!t) return;
+  const d = t.dataset;
+  if (d.act !== "vider" && d.act !== "supprimer") E.confirme = false;
+  if (d.choix) { const cur = lire(E.f, d.choix); if (d.multi != null) { const s = new Set(cur || []); s.has(d.v) ? s.delete(d.v) : s.add(d.v); ecrire(E.f, d.choix, (d.choix === "dossier.agents" ? NOMS_AGENTS : OCCUPATIONS).filter(x => s.has(x))); } else ecrire(E.f, d.choix, cur === d.v ? "" : d.v); delete E.erreurs[d.choix]; differer(); return rendu(); }
+  if (d.etape != null) { if (E.marche.actif) arreterMarche(true); const cible = +d.etape; if (cible > E.etape) { const m = valider(cible - 1); if (m >= 0) { E.etape = m; rendu(); return toast("Complétez les champs signalés."); } } E.etape = cible; differer(); rendu(); return window.scrollTo(0, 0); }
+  if (d.lier != null) { lierCourrier(d.lier); E.erreurs = {}; differer(); return rendu(); }
+  if (d.constater) { lierCourrier(d.constater, true); E.etape = 0; E.erreurs = {}; differer(); location.hash = "#nouveau"; return; }
+  if (d.ouvrir) { E.sel = d.ouvrir; E.retour = null; location.hash = "#fiche"; return; }
+  if (d.supSommet != null) { const r = E.f.terrain.releve; if (r) { const p = r.points.slice(); p.splice(+d.supSommet, 1); fixerReleve(p, r.source === "bornes" ? "bornes" : "manuel"); differer(); } return rendu(); }
+  if (d.retirer != null) { const p = E.photos.splice(+d.retirer, 1)[0]; if (p) URL.revokeObjectURL(p.url); return rendu(); }
+  if (d.gps != null) { const p = E.photos[+d.gps]; if (p && p.gps) { E.f.terrain.lat = p.gps.lat.toFixed(6); E.f.terrain.lon = p.gps.lon.toFixed(6); majCoord("terrain.lat"); differer(); toast("Coordonnées reprises de la photo."); } return; }
+  if (d.effacer) { E.sig[d.effacer] = ""; const cv = $("#sig-" + d.effacer); if (cv) cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); return; }
+  switch (d.act) {
+    case "marche": return demarrerMarche();
+    case "marche-sommet": return marquerSommet();
+    case "position": return maPosition();
+    case "installer": if (E.installer) { try { E.installer.prompt(); } catch (x) {} E.installer = null; } return rendu();
+    case "marche-fin": arreterMarche(true); return rendu();
+    case "marche-annuler": arreterMarche(false); return rendu();
+    case "releve-effacer": E.f.terrain.releve = null; differer(); return rendu();
+    case "sommet": { const x = nombre(E.sommet.x), y = nombre(E.sommet.y); if (x == null || y == null || x < 100000 || x > 900000 || y < 0 || y > 9400000) return toast("Saisissez X et Y en mètres, en UTM zone 28 Nord."); const r = E.f.terrain.releve; fixerReleve((r ? r.points.slice() : []).concat([[Math.round(x * 10) / 10, Math.round(y * 10) / 10]]), "manuel"); E.sommet = { x: "", y: "" }; differer(); return rendu(); }
+    case "ajout": E.ajout = !E.ajout; return rendu();
+    case "creer-courrier": {
+      const n = E.nc, num = String(n.num).trim().replace(/[^\w-]/g, "");
+      if (!num || !n.expediteur.trim()) return toast("Indiquez au moins le numéro et l'expéditeur.");
+      if (!CAP.db) return toast("Le registre n'est pas disponible dans cette vue.");
+      const id = "c" + num + "-" + ((n.date || aujourdHui()).slice(0, 4));
+      try { await CAP.db.collection("courriers").doc(id).set({ num, date: n.date || "", expediteur: n.expediteur.trim(), objet: n.objet.trim(), demande: n.demande.trim(), localite: n.localite.trim(), commune: n.commune.trim(), reference: n.reference.trim(), superficie: n.superficie.trim(), codePap: n.codePap.trim(), tel: n.tel.trim(), projet: PROJETS[0], type: "", ajouteLe: new Date().toISOString() }); E.nc = NC(); E.ajout = false; toast("Courrier n° " + num + " enregistré."); }
+      catch (x) { toast(x && x.code === "invalid_argument" ? "Votre niveau d'accès ne permet pas d'ajouter un courrier." : "Le registre n'a pas répondu : courrier non enregistré."); }
+      return rendu();
+    }
+    case "suivant": { if (E.marche.actif) arreterMarche(true); const m = valider(E.etape); if (m >= 0) { E.etape = m; rendu(); return toast("Complétez les champs signalés."); } E.etape++; differer(); rendu(); return window.scrollTo(0, 0); }
+    case "precedent": if (E.marche.actif) arreterMarche(true); E.etape--; rendu(); return window.scrollTo(0, 0);
+    case "vider": if (!E.confirme) { E.confirme = true; return rendu(); } E.confirme = false; E.f = vide(); E.photos.forEach(p => URL.revokeObjectURL(p.url)); E.photos = []; E.sig = { pap: "", agent: "" }; E.etape = 0; E.ref = null; E.erreurs = {}; effacerBrouillon(); return rendu();
+    case "transmettre": return finaliser(true);
+    case "enregistrer": return finaliser(false);
+    case "renvoyer": { const c = constatChoisi(); if (!c || E.occupe) return; E.occupe = true; rendu(); const r = await transmettre(c); E.occupe = false; E.retour = { mail: r }; return rendu(); }
+    case "messagerie": { const c = constatChoisi(); if (c) await envoyerParMessagerie(c); return; }
+    case "pdf": { const c = constatChoisi(); if (c) await telechargerPdf(c); return; }
+    case "copier": { const c = constatChoisi(); if (!c) return; try { await navigator.clipboard.writeText("Destinataires : " + DEST.join(", ") + "\nObjet : " + sujetMail(c) + "\n\n" + mailTexte(c) + "\n\n" + tableauTexte(c)); toast("Texte du constat copié."); } catch (x) { toast("La copie a été refusée par le navigateur."); } return; }
+    case "supprimer": { const c = constatChoisi(); if (!c || !CAP.db) return; if (!E.confirme) { E.confirme = true; return rendu(); } E.confirme = false; try { await CAP.db.collection("constats").doc(c.ref).delete(); delete E.local[c.ref]; toast("Constat supprimé."); location.hash = "#registre"; } catch (x) { toast("La suppression a été refusée."); rendu(); } return; }
+    case "csv": {
+      const col = [["Référence", c => c.ref], ["Date de visite", c => dateFr(c.dossier.visiteDate)], ["Projet", c => c.dossier.projet], ["Objet", c => c.dossier.objet], ["Courrier n°", c => c.dossier.courrierNum], ["Équipe présente", c => equipeTexte(c.dossier)], ["Impacté", c => c.pap.nom], ["Téléphone", c => c.pap.tel], ["Dossier de recensement", c => c.pap.recensement], ["Localité", c => c.terrain.localite], ["Commune", c => c.terrain.commune], ["Latitude", c => c.terrain.lat], ["Longitude", c => c.terrain.lon], ["X UTM 28N", c => c.terrain.x], ["Y UTM 28N", c => c.terrain.y], ["Superficie déclarée (m²)", c => c.terrain.superficie], ["Surface mesurée (m²)", c => (c.terrain.releve || {}).surface], ["Périmètre mesuré (m)", c => (c.terrain.releve || {}).perimetre], ["Sommets du relevé", c => ((c.terrain.releve || {}).points || []).map(p => p[0] + " " + p[1]).join(" | ")], ["Position", c => c.terrain.position], ["Occupation", c => (c.terrain.occupation || []).join(", ")], ["Site de recasement", c => (c.recasement || {}).site], ["Lot", c => (c.recasement || {}).lot], ["Avis proposé", c => c.constat.avis], ["Observations", c => c.constat.observations], ["Mail", c => (c.envoi || {}).etat]];
+      const cel = v => { let s = String(v == null ? "" : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+      const csv = "﻿" + [col.map(x => cel(x[0])).join(";")].concat(E.docs.map(c => col.map(x => { try { return cel(x[1](c)); } catch (z) { return '""'; } }).join(";"))).join("\r\n");
+      const nomCsv = "registre_constats_" + aujourdHui() + ".csv";
+      if (!CAP.downloads) { const u = URL.createObjectURL(new Blob([csv], { type: "text/csv" })), l = document.createElement("a"); l.href = u; l.download = nomCsv; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); return; }
+      try { await CAP.downloads.save({ filename: nomCsv, data: csv }); } catch (x) { if (!x || x.code !== "declined") toast("L'export n'a pas pu être enregistré."); }
+      return;
+    }
+  }
+});
+
+/* ---------- Installation et fonctionnement hors ligne ---------- */
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); E.installer = e; if (route() === "registre") rendu(); });
+if (AUTONOME && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }
+
+/* ---------- Démarrage ---------- */
+brouillon(false);
+rendu();
+(async () => {
+  const [db, user, mcp, assets, downloads] = await Promise.all(["db", "user", "mcp", "assets", "downloads"].map(utiliser));
+  Object.assign(CAP, { db, user, mcp, assets, downloads, pretes: true });
+  if (user) { try { CAP.uid = await user.id(); CAP.admin = !!(await user.canEdit()); } catch (e) {} }
+  const rafraichir = () => { const r = route(), a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $("#vue").contains(a)) return; if (r !== "nouveau" || ORDRE[E.etape] === "dossier") rendu(); };
+  if (db) {
+    db.collection("courriers").onSnapshot(s => { E.courriers = s.docs.map(d => Object.assign(NC(), d.data(), { id: d.id })); rafraichir(); }, () => {});
+    const garde = setTimeout(() => { if (!E.charge) { E.injoignable = true; if (route() === "registre") rendu(); } }, 10000);
+    const normaliser = x => { const c = Object.assign({}, x); for (const k of ["dossier", "pap", "terrain", "recasement", "constat", "envoi"]) c[k] = Object.assign({}, c[k]); const r = c.terrain.releve; if (r && Array.isArray(r.points) && typeof r.points[0] === "number") { const p = []; for (let i = 0; i + 1 < r.points.length; i += 2) p.push([r.points[i], r.points[i + 1]]); c.terrain.releve = Object.assign({}, r, { points: p }); } return c; };
+    db.collection("constats").onSnapshot(s => {
+      E.docs = s.docs.map(d => normaliser(Object.assign({}, d.data(), { ref: d.id }))).sort((a, b) => String(b.creeLe || "").localeCompare(String(a.creeLe || "")));
+      if (!s.metadata.fromCache) { clearTimeout(garde); E.injoignable = false; }
+      E.charge = true;
+      rafraichir();
+    }, () => { clearTimeout(garde); E.charge = true; E.injoignable = true; if (route() === "registre") rendu(); });
+  } else {
+    if (AUTONOME) { try { appliquerDonnees(JSON.parse(localStorage.getItem("constat-donnees") || "null")); } catch (e) {} }
+    E.charge = true; E.courriers = COURRIERS_INTEGRES.map(k => Object.assign(NC(), k));
+    try { const l = JSON.parse(localStorage.getItem("constat-locaux") || "[]"); if (Array.isArray(l)) E.docs = l.filter(d => d && d.ref && d.dossier && d.pap && d.terrain && d.constat); } catch (e) {}
+  }
+  const actif = document.activeElement;
+  if ((route() !== "nouveau" || ORDRE[E.etape] === "dossier" || E.etape >= 3) && !(actif && /^(INPUT|TEXTAREA|SELECT)$/.test(actif.tagName))) rendu();
+})();
+</script>
+</body>
+</html>

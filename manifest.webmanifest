@@ -1,0 +1,30 @@
+{
+ "name": "Constat de terrain DSES",
+ "short_name": "Constat DSES",
+ "description": "Tracé du terrain au GPS, constat de visite et envoi par mail, hors ligne.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#F2F5F8",
+ "theme_color": "#004F91",
+ "icons": [
+  {
+   "src": "icons/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icone-masque-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
