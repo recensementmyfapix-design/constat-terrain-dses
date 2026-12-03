@@ -125,6 +125,10 @@ main{padding-top:20px}
 .sommets span{background:var(--fond);border:1px solid var(--trait);border-radius:6px;padding:3px 8px}
 .sommets .x{border:0;background:none;color:var(--ko);font-weight:700;cursor:pointer;padding:0 2px}
 #marche-croquis:empty{display:none}
+.prep{display:grid;grid-template-columns:30px 1fr;gap:12px 12px;align-items:start}
+.prep>i{width:30px;height:30px;border-radius:50%;background:var(--bleu-pale);color:var(--bleu);font-family:var(--ui);font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center}
+.prep>i.ok{background:#449311;color:#fff}
+.prep .note{margin-top:3px}
 .puce.env{background:var(--orange-pale);color:var(--orange)} .puce.ex{background:var(--encre);color:var(--carte)}
 
 /* saisie */
@@ -255,7 +259,7 @@ const vide = () => ({
   signataire: ""
 });
 const NC = () => ({ num: "", date: "", expediteur: "", tel: "", codePap: "", localite: "", commune: "", reference: "", superficie: "", objet: "", demande: "" });
-const E = { f: vide(), etape: 0, photos: [], sig: { pap: "", agent: "" }, erreurs: {}, docs: [], courriers: [], ajout: false, nc: NC(), charge: false, injoignable: false, filtre: "", sel: null, local: {}, photoMem: {}, marche: { actif: false, id: null, pts: [], marques: [], dernier: null, precision: null, erreur: "", verrou: null }, installer: null, sommet: { x: "", y: "" }, retour: null, occupe: false, confirme: false };
+const E = { f: vide(), etape: 0, photos: [], sig: { pap: "", agent: "" }, erreurs: {}, docs: [], courriers: [], ajout: false, nc: NC(), charge: false, injoignable: false, filtre: "", sel: null, local: {}, photoMem: {}, marche: { actif: false, id: null, pts: [], marques: [], dernier: null, precision: null, erreur: "", verrou: null }, installer: null, installee: false, geo: "inconnu", sommet: { x: "", y: "" }, retour: null, occupe: false, confirme: false };
 const CAP = { db: null, user: null, mcp: null, assets: null, downloads: null, uid: null, admin: false, pretes: false };
 const utiliser = n => { try { return (window.claude && typeof claude.use === "function") ? claude.use(n).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } };
 
@@ -278,6 +282,22 @@ function appliquerDonnees(d) {
   if (d.destinataires && typeof d.destinataires === "object") { DEST_TB.length = 0; (d.destinataires.avecTableau || []).filter(mail).forEach(x => DEST_TB.push(x)); DEST_SIMPLE.length = 0; (d.destinataires.constat || []).filter(mail).forEach(x => DEST_SIMPLE.push(x)); DEST = DEST_TB.concat(DEST_SIMPLE); vu = true; }
   if (Array.isArray(d.courriers)) { COURRIERS_INTEGRES.length = 0; d.courriers.forEach(k => { if (k && k.num) { const n = Object.assign(NC(), k); for (const c in n) n[c] = String(n[c] == null ? "" : n[c]).slice(0, 600); n.id = "c" + n.num.replace(/[^\w-]/g, "") + "-" + n.date.slice(0, 4); COURRIERS_INTEGRES.push(n); } }); if (!CAP.db) E.courriers = COURRIERS_INTEGRES.map(k => Object.assign(NC(), k)); vu = true; }
   return vu;
+}
+const octets = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function dechiffrer(buf, cle) { const k = await crypto.subtle.importKey("raw", octets(cle), "AES-GCM", false, ["decrypt"]); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, k, buf.slice(12)))); }
+function garderDonnees() { try { localStorage.setItem("constat-donnees", JSON.stringify({ agents: AGENTS, destinataires: { avecTableau: DEST_TB, constat: DEST_SIMPLE }, courriers: COURRIERS_INTEGRES })); } catch (e) {} }
+async function configurerDepuisLien() {
+  const m = /[#&]k=([\w-]{20,})/.exec(location.hash); let cle = m ? m[1] : null;
+  if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+  if (!cle) { try { cle = localStorage.getItem("constat-cle"); } catch (e) {} }
+  if (!cle || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch("donnees.enc", { cache: "no-store" }); if (!r.ok) throw 0;
+    if (!appliquerDonnees(await dechiffrer(new Uint8Array(await r.arrayBuffer()), cle))) throw 0;
+    garderDonnees(); try { localStorage.setItem("constat-cle", cle); } catch (e) {}
+    if (m) toast("Téléphone configuré : " + etatDonnees() + ".");
+    if (route() !== "nouveau" || ORDRE[E.etape] === "dossier") rendu();
+  } catch (e) { if (m) toast(navigator.onLine === false ? "Pas de connexion : rouvrez le lien de configuration avec Internet." : "Le lien de configuration n'a pas fonctionné. Demandez un nouveau lien à votre responsable."); }
 }
 const etatDonnees = () => COURRIERS_INTEGRES.length + " courrier(s), " + AGENTS.length + " agent(s), " + DEST.length + " destinataire(s)";
 
@@ -528,7 +548,7 @@ function vueRegistre() {
   const q = E.filtre.trim().toLowerCase();
   const liste = (n ? tous : (E.charge ? [EXEMPLE] : [])).filter(c => !q || [c.ref, (c.pap || {}).nom, (c.terrain || {}).localite, (c.terrain || {}).commune, (c.dossier || {}).projet].join(" ").toLowerCase().includes(q));
   let etat = "";
-  if (CAP.pretes && !CAP.db) etat = `<div class="carte pile"><h3 style="margin:0">Application sur cet appareil</h3><p class="note">Elle fonctionne hors ligne : les constats, les tracés et les photos sont conservés sur ce téléphone jusqu'à l'envoi par mail.</p><p><b>Données DSES chargées :</b> ${esc(etatDonnees())}.</p><div class="barre"><label class="btn" for="donnees">Charger le fichier de données DSES<input type="file" id="donnees" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>${E.installer ? '<button class="btn p" data-act="installer">Installer sur ce téléphone</button>' : ""}</div></div>`;
+  if (CAP.pretes && !CAP.db) etat = cartePreparation();
   else if (E.injoignable) etat = '<div class="alerte">Le registre n\'est pas joignable pour l\'instant. Les données affichées peuvent ne pas être à jour.</div>';
   else if (!E.charge) etat = '<p class="note">Chargement du registre…</p>';
   else if (!n) etat = '<p class="note">Aucun constat enregistré pour l\'instant. La fiche ci-dessous est un exemple ; elle disparaît dès le premier constat.</p>';
@@ -953,7 +973,7 @@ vue.addEventListener("input", e => {
 });
 vue.addEventListener("change", e => {
   if (e.target.id === "prise" && e.target.files.length) ajouterPhotos(e.target.files);
-  if (e.target.id === "donnees" && e.target.files.length) { e.target.files[0].text().then(tx => { let d = null; try { d = JSON.parse(tx); } catch (x) {} if (!appliquerDonnees(d)) return toast("Ce fichier n'est pas un fichier de données DSES."); try { localStorage.setItem("constat-donnees", JSON.stringify({ agents: AGENTS, destinataires: { avecTableau: DEST_TB, constat: DEST_SIMPLE }, courriers: COURRIERS_INTEGRES })); } catch (x) {} toast("Données chargées : " + etatDonnees() + "."); rendu(); }).catch(() => toast("Le fichier n'a pas pu être lu.")); }
+  if (e.target.id === "donnees" && e.target.files.length) { e.target.files[0].text().then(tx => { let d = null; try { d = JSON.parse(tx); } catch (x) {} if (!appliquerDonnees(d)) return toast("Ce fichier n'est pas un fichier de données DSES."); garderDonnees(); toast("Données chargées : " + etatDonnees() + "."); rendu(); }).catch(() => toast("Le fichier n'a pas pu être lu.")); }
   if (e.target.id === "trace" && e.target.files.length) { e.target.files[0].text().then(tx => { let pts = []; try { pts = lireTrace(tx); } catch (x) {} if (pts.length < 3) { toast("Ce fichier ne contient pas de trace exploitable (il faut au moins trois points)."); return; } E.marche.erreur = ""; fixerReleve(pts, "trace"); differer(); rendu(); toast("Trace importée : " + E.f.terrain.releve.points.length + " sommets retenus."); }).catch(() => toast("Le fichier n'a pas pu être lu.")); }
   if (e.target.id === "c-courrier") { lierCourrier(e.target.value); E.erreurs = {}; differer(); rendu(); }
 });
@@ -974,6 +994,7 @@ vue.addEventListener("click", async e => {
     case "marche": return demarrerMarche();
     case "marche-sommet": return marquerSommet();
     case "position": return maPosition();
+    case "autoriser-position": return autoriserPosition();
     case "installer": if (E.installer) { try { E.installer.prompt(); } catch (x) {} E.installer = null; } return rendu();
     case "marche-fin": arreterMarche(true); return rendu();
     case "marche-annuler": arreterMarche(false); return rendu();
@@ -1011,6 +1032,26 @@ vue.addEventListener("click", async e => {
   }
 });
 
+/* ---------- Préparation du téléphone ---------- */
+const estInstallee = () => E.installee || (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+function suivrePosition() { try { navigator.permissions.query({ name: "geolocation" }).then(p => { E.geo = p.state; p.onchange = () => { E.geo = p.state; if (route() === "registre") rendu(); }; if (route() === "registre") rendu(); }).catch(() => {}); } catch (e) {} }
+function autoriserPosition() {
+  if (!navigator.geolocation) return toast("Cet appareil ne donne pas accès à la localisation.");
+  navigator.geolocation.getCurrentPosition(() => { E.geo = "granted"; toast("Position autorisée."); if (route() === "registre") rendu(); }, err => { if (err && err.code === 1) E.geo = "denied"; else toast("Position introuvable pour l'instant : réessayez à ciel ouvert."); if (route() === "registre") rendu(); }, { enableHighAccuracy: true, timeout: 20000 });
+}
+function cartePreparation() {
+  const donnees = COURRIERS_INTEGRES.length + AGENTS.length + DEST.length > 0, inst = estInstallee(), geo = E.geo === "granted";
+  const charger = lib => `<label class="btn mini" for="donnees">${lib}<input type="file" id="donnees" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>`;
+  if (donnees && inst && geo) return `<div class="alerte ok"><b>Téléphone prêt.</b> ${esc(etatDonnees())}, application installée, position autorisée. Elle fonctionne hors ligne.</div>`;
+  const ligne = (ok, n, titre, corps) => `<i class="${ok ? "ok" : ""}">${ok ? "✓" : n}</i><div><b>${titre}</b><div class="note">${corps}</div></div>`;
+  return `<div class="carte pile"><h3 style="margin:0">Préparation de ce téléphone</h3><div class="prep">
+    ${ligne(donnees, 1, "Données DSES", donnees ? esc(etatDonnees()) + ". Elles se mettent à jour toutes seules quand le téléphone a du réseau." : "Ouvrez le lien de configuration reçu de votre responsable : les courriers, les agents et les destinataires se chargent tout seuls. " + charger("Ou charger un fichier"))}
+    ${ligne(inst, 2, "Installation", inst ? "Application installée sur ce téléphone." : (E.installer ? '<button class="btn mini p" data-act="installer">Installer l\'application</button>' : "Dans le menu ⋮ de Chrome, choisissez « Ajouter à l'écran d'accueil » ou « Installer l'application »."))}
+    ${ligne(geo, 3, "Position GPS", geo ? "Position autorisée." : (E.geo === "denied" ? "Position refusée : autorisez-la pour ce site dans les réglages du téléphone, puis revenez ici." : '<button class="btn mini p" data-act="autoriser-position">Autoriser la position</button>'))}
+  </div><p class="note">Une fois ces trois points validés, l'application fonctionne sans réseau.</p></div>`;
+}
+window.addEventListener("appinstalled", () => { E.installee = true; E.installer = null; if (route() === "registre") rendu(); });
+
 /* ---------- Installation et fonctionnement hors ligne ---------- */
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); E.installer = e; if (route() === "registre") rendu(); });
 if (AUTONOME && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); }); }
@@ -1036,6 +1077,7 @@ rendu();
   } else {
     if (AUTONOME) { try { appliquerDonnees(JSON.parse(localStorage.getItem("constat-donnees") || "null")); } catch (e) {} }
     E.charge = true; E.courriers = COURRIERS_INTEGRES.map(k => Object.assign(NC(), k));
+    if (AUTONOME) { configurerDepuisLien(); suivrePosition(); }
     try { const l = JSON.parse(localStorage.getItem("constat-locaux") || "[]"); if (Array.isArray(l)) E.docs = l.filter(d => d && d.ref && d.dossier && d.pap && d.terrain && d.constat); } catch (e) {}
   }
   const actif = document.activeElement;
